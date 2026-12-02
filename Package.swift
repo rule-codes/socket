@@ -17,7 +17,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/io-kernel", branch: "main"),
         .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
-        .package(url: "https://github.com/rule-codes/threads", branch: "main"),
+        .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/executors", branch: "main"),
         .package(url: "https://github.com/rule-codes/span", branch: "main", traits: ["Byte"]),
 
@@ -29,7 +29,7 @@ let package = Package(
             dependencies: [
                 .product(name: "IO Kernel", package: "io-kernel"),
                 .product(name: "Kernel", package: "kernel"),
-                .product(name: "Thread Actor", package: "threads"),
+                .product(name: "Thread Actor", package: "thread"),
                 .product(name: "Executors", package: "executors"),
                 .product(name: "Span", package: "span"),
             ]
@@ -42,7 +42,7 @@ let package = Package(
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Span", package: "span"),
 
-                .product(name: "Thread Actor", package: "threads"),
+                .product(name: "Thread Actor", package: "thread"),
                 .product(name: "Executors", package: "executors"),
                 .product(name: "POSIX Kernel Poll", package: "posix"),
             ],
