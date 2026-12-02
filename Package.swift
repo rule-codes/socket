@@ -12,7 +12,11 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Sockets", targets: ["Sockets"])
+        .library(name: "Sockets", targets: ["Sockets"]),
+        .library(name: "Sockets IP Address", targets: ["Sockets IP Address"]),
+    ],
+    traits: [
+        .trait(name: "IPAddress", description: "Sockets IP Address: TCP connections and socket addresses from IP addresses")
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/io-kernel", branch: "main"),
@@ -22,6 +26,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/span", branch: "main", traits: ["Byte"]),
 
         .package(url: "https://github.com/rule-codes/posix", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ip-address", branch: "main"),
     ],
     targets: [
         .target(
@@ -47,6 +52,17 @@ let package = Package(
                 .product(name: "POSIX Kernel Poll", package: "posix"),
             ],
             path: "Tests/Sockets Tests"
+        ),
+        .target(
+            name: "Sockets IP Address",
+            dependencies: [
+                .target(name: "Sockets"),
+                .product(name: "IP Address", package: "ip-address", condition: .when(traits: ["IPAddress"])),
+            ]
+        ),
+        .testTarget(
+            name: "Sockets IP Address Tests",
+            dependencies: [.target(name: "Sockets IP Address")]
         ),
     ],
     swiftLanguageModes: [.v6]
