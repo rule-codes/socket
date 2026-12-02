@@ -57,7 +57,7 @@ let package = Package(
             name: "Sockets IP Address",
             dependencies: [
                 .target(name: "Sockets"),
-                .product(name: "IP Address", package: "ip-address", condition: .when(traits: ["IPAddress"])),
+                .product(name: "IP Address", package: "ip-address"),
             ]
         ),
         .testTarget(
