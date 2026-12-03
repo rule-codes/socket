@@ -5,12 +5,12 @@
     import IO_Kernel
     import Sockets
 
-    extension `Sockets.TCP.Listener Tests`.Tests {
+    extension Sockets.TCP.Listener.Test {
         @Suite
         struct `Blocking Idle CPU` {}
     }
 
-    extension `Sockets.TCP.Listener Tests`.Tests.`Blocking Idle CPU` {
+    extension Sockets.TCP.Listener.Test.`Blocking Idle CPU` {
 
         @Test
         func `blocking listener sleeps in kernel during idle accept`() async throws {
@@ -31,13 +31,8 @@
                     await connection.close()
                 }
                 group.addTask {
-                    try? await Task.sleep(for: .milliseconds(100))
-                    let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
-                    try POSIX.Kernel.Socket.Connect.connect(
-                        socket,
-                        address: Kernel.Socket.Address.IPv4.loopback(port: port)
-                    )
-                    let descriptor = consume socket
+                    try await Task.sleep(for: .milliseconds(100))
+                    let descriptor = try Sockets.TCP.Listener.Test.client(port: port)
                     await clientIO.close(consume descriptor)
                 }
             }

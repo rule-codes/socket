@@ -7,11 +7,11 @@ extension Kernel.Event.Actor {
     internal func read(
         from descriptor: borrowing Kernel.Descriptor,
         into output: inout Span<Byte>.Output
-    ) async throws(Kernel.Event.Failure) -> Int {
+    ) async throws(Kernel.Event.Failure) -> Cardinal {
         let registration = try register(descriptor)
         while true {
             do throws(Kernel.IO.Read.Error) {
-                return try Kernel.IO.Read.read(descriptor, into: &output)
+                return try Cardinal(UInt(Kernel.IO.Read.read(descriptor, into: &output)))
             } catch .blocking(.wouldBlock) {
                 try await wait(for: registration, interest: .read)
             } catch {
@@ -23,11 +23,11 @@ extension Kernel.Event.Actor {
     internal func write(
         to descriptor: borrowing Kernel.Descriptor,
         from bytes: Span<Byte>
-    ) async throws(Kernel.Event.Failure) -> Int {
+    ) async throws(Kernel.Event.Failure) -> Cardinal {
         let registration = try register(descriptor)
         while true {
             do throws(Kernel.IO.Write.Error) {
-                return try Kernel.IO.Write.write(descriptor, from: bytes)
+                return try Cardinal(UInt(Kernel.IO.Write.write(descriptor, from: bytes)))
             } catch .blocking(.wouldBlock) {
                 try await wait(for: registration, interest: .write)
             } catch {
@@ -49,16 +49,17 @@ extension Kernel.Event.Actor {
         from bytes: Span<Byte>,
         to address: Kernel.Socket.Address.Storage,
         length: Kernel.Socket.Address.Length
-    ) async throws(Kernel.Event.Failure) -> Int {
+    ) async throws(Kernel.Event.Failure) -> Cardinal {
         let registration = try register(descriptor)
         while true {
             do throws(Kernel.Socket.Error) {
-                return try POSIX.Kernel.Socket.Send.to(
+                let count = try POSIX.Kernel.Socket.Send.to(
                     descriptor,
                     from: bytes,
                     address: address,
                     addressLength: length
                 )
+                return Cardinal(UInt(count))
             } catch  where (error.code == .EAGAIN || error.code == .EWOULDBLOCK) {
                 try await wait(for: registration, interest: .write)
             } catch {
@@ -71,7 +72,7 @@ extension Kernel.Event.Actor {
         on descriptor: borrowing Kernel.Descriptor,
         into output: inout Span<Byte>.Output
     ) async throws(Kernel.Event.Failure) -> (
-        count: Int,
+        count: Cardinal,
         peer: Kernel.Socket.Address.Storage,
         length: Kernel.Socket.Address.Length
     ) {
@@ -83,7 +84,7 @@ extension Kernel.Event.Actor {
                     into: &output
                 )
                 return (
-                    count: result.count,
+                    count: Cardinal(UInt(result.count)),
                     peer: result.address,
                     length: result.addressLength
                 )

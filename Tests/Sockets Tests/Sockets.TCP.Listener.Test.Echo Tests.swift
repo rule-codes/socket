@@ -4,19 +4,19 @@ import Sockets
 import Span
 import Testing
 
-extension `Sockets.TCP.Listener Tests`.Tests {
+extension Sockets.TCP.Listener.Test {
     @Suite
-    struct `Sockets.TCP.Listener — single connection echo` {}
+    struct Echo {}
 }
 
-extension `Sockets.TCP.Listener Tests`.Tests.`Sockets.TCP.Listener — single connection echo` {
+extension Sockets.TCP.Listener.Test.Echo {
     @Test(
-        arguments: `Sockets.TCP.Listener Tests`.Tests.Strategy.allCases
+        arguments: Sockets.TCP.Listener.Test.Strategy.allCases
     )
     func `single connection echoes payload round-trip per IO strategy`(
-        strategy: `Sockets.TCP.Listener Tests`.Tests.Strategy
+        strategy: Sockets.TCP.Listener.Test.Strategy
     ) async throws {
-        let (_, listener) = try await `Sockets.TCP.Listener Tests`.Tests.Strategy.makeServer(strategy)
+        let (_, listener) = try await Sockets.TCP.Listener.Test.Strategy.makeServer(strategy)
         let clientIO = IO<Sockets.Capabilities>.blocking()
         let port = try await listener.port()
 
@@ -36,7 +36,7 @@ extension `Sockets.TCP.Listener Tests`.Tests.`Sockets.TCP.Listener — single co
     }
 }
 
-private func serverSideEcho(listener: Sockets.TCP.Listener) async throws -> [UInt8] {
+private func serverSideEcho(listener: Sockets.TCP.Listener) async throws(Sockets.Error) -> [UInt8] {
     let connection = try await listener.accept()
 
     let buffer = UnsafeMutableRawBufferPointer.allocate(
@@ -67,13 +67,8 @@ private func clientSideRoundTrip(
     io: IO<Sockets.Capabilities>,
     port: UInt16,
     payload: [UInt8]
-) async throws -> [UInt8] {
-    let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
-    try POSIX.Kernel.Socket.Connect.connect(
-        socket,
-        address: Kernel.Socket.Address.IPv4.loopback(port: port)
-    )
-    let descriptor = consume socket
+) async throws(Sockets.Error) -> [UInt8] {
+    let descriptor = try Sockets.TCP.Listener.Test.client(port: port)
 
     let writePtr = UnsafeMutableRawBufferPointer.allocate(
         byteCount: payload.count,

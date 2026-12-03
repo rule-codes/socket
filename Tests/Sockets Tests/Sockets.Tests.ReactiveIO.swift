@@ -21,10 +21,10 @@ func makeReactiveIO() -> IO<Sockets.Capabilities> {
                 }
             }
         },
-        read: { fd, buffer throws(Sockets.Error) -> Int in
+        read: { fd, buffer throws(Sockets.Error) -> Cardinal in
             try await actor.testReactiveRead(from: fd, into: &buffer)
         },
-        write: { fd, buffer throws(Sockets.Error) -> Int in
+        write: { fd, buffer throws(Sockets.Error) -> Cardinal in
             try await actor.testReactiveWrite(to: fd, from: buffer)
         },
         close: { fd in
@@ -34,7 +34,7 @@ func makeReactiveIO() -> IO<Sockets.Capabilities> {
             try await actor.testPollReady(fd, interest: interest)
         },
         connect: { fd, address, length throws(Sockets.Error) in
-            try await Sockets.TCP.Connection.connectReactively(
+            try await Sockets.TCP.Connection.connect(
                 fd,
                 to: address,
                 length: length,
@@ -43,13 +43,13 @@ func makeReactiveIO() -> IO<Sockets.Capabilities> {
                 }
             )
         },
-        send: { fd, buffer, address, length throws(Sockets.Error) -> Int in
+        send: { fd, buffer, address, length throws(Sockets.Error) -> Cardinal in
             try await actor.testReactiveSend(on: fd, from: buffer, to: address, length: length)
         },
         receive: {
             fd,
             buffer throws(Sockets.Error) -> (
-                count: Int, peer: Kernel.Socket.Address.Storage,
+                count: Cardinal, peer: Kernel.Socket.Address.Storage,
                 length: Kernel.Socket.Address.Length
             ) in
             try await actor.testReactiveReceive(on: fd, into: &buffer)
@@ -69,10 +69,10 @@ extension Kernel.Thread.Actor {
     func testReactiveRead(
         from descriptor: borrowing Kernel.Descriptor,
         into output: inout Span<Byte>.Output
-    ) throws(Sockets.Error) -> Int {
+    ) throws(Sockets.Error) -> Cardinal {
         while true {
             do throws(Kernel.IO.Read.Error) {
-                return try Kernel.IO.Read.read(descriptor, into: &output)
+                return try Cardinal(UInt(Kernel.IO.Read.read(descriptor, into: &output)))
             } catch {
                 guard error.code == .EAGAIN || error.code == .EWOULDBLOCK else {
                     throw .platform(error.code)
@@ -85,10 +85,10 @@ extension Kernel.Thread.Actor {
     func testReactiveWrite(
         to descriptor: borrowing Kernel.Descriptor,
         from bytes: Span<Byte>
-    ) throws(Sockets.Error) -> Int {
+    ) throws(Sockets.Error) -> Cardinal {
         while true {
             do throws(Kernel.IO.Write.Error) {
-                return try Kernel.IO.Write.write(descriptor, from: bytes)
+                return try Cardinal(UInt(Kernel.IO.Write.write(descriptor, from: bytes)))
             } catch {
                 guard error.code == .EAGAIN || error.code == .EWOULDBLOCK else {
                     throw .platform(error.code)
@@ -103,15 +103,16 @@ extension Kernel.Thread.Actor {
         from bytes: Span<Byte>,
         to address: Kernel.Socket.Address.Storage,
         length: Kernel.Socket.Address.Length
-    ) throws(Sockets.Error) -> Int {
+    ) throws(Sockets.Error) -> Cardinal {
         while true {
             do throws(Kernel.Socket.Error) {
-                return try POSIX.Kernel.Socket.Send.to(
+                let count = try POSIX.Kernel.Socket.Send.to(
                     descriptor,
                     from: bytes,
                     address: address,
                     addressLength: length
                 )
+                return Cardinal(UInt(count))
             } catch {
                 guard error.code == .EAGAIN || error.code == .EWOULDBLOCK else {
                     throw .platform(error.code)
@@ -125,12 +126,12 @@ extension Kernel.Thread.Actor {
         on descriptor: borrowing Kernel.Descriptor,
         into output: inout Span<Byte>.Output
     ) throws(Sockets.Error) -> (
-        count: Int, peer: Kernel.Socket.Address.Storage, length: Kernel.Socket.Address.Length
+        count: Cardinal, peer: Kernel.Socket.Address.Storage, length: Kernel.Socket.Address.Length
     ) {
         while true {
             do throws(Kernel.Socket.Error) {
                 let result = try POSIX.Kernel.Socket.Receive.from(descriptor, into: &output)
-                return (count: result.count, peer: result.address, length: result.addressLength)
+                return (count: Cardinal(UInt(result.count)), peer: result.address, length: result.addressLength)
             } catch {
                 guard error.code == .EAGAIN || error.code == .EWOULDBLOCK else {
                     throw .platform(error.code)
@@ -169,11 +170,11 @@ extension Sockets.TCP.Connection {
             buffer: buffer.assumingMemoryBound(to: Byte.self),
             initializedCount: 0
         )
-        return try await read(into: &output)
+        return try await Int(bitPattern: read(into: &output))
     }
 
     borrowing func write(from buffer: UnsafeRawBufferPointer) async throws(Sockets.Error) -> Int {
-        try await write(from: unsafe Span<Byte>(_unsafeBytes: buffer))
+        try await Int(bitPattern: write(from: unsafe Span<Byte>(_unsafeBytes: buffer)))
     }
 
     borrowing func write(from buffer: UnsafeMutableRawBufferPointer) async throws(Sockets.Error) -> Int {
@@ -188,21 +189,21 @@ extension Sockets.UDP.Endpoint {
         to peer: Kernel.Socket.Address.Storage,
         length: Kernel.Socket.Address.Length
     ) async throws(Sockets.Error) -> Int {
-        try await send(unsafe Span<Byte>(_unsafeBytes: buffer), to: peer, length: length)
+        try await Int(bitPattern: send(unsafe Span<Byte>(_unsafeBytes: buffer), to: peer, length: length))
     }
 
     borrowing func send(
         _ buffer: UnsafeRawBufferPointer,
         to address: Kernel.Socket.Address.IPv4
     ) async throws(Sockets.Error) -> Int {
-        try await send(unsafe Span<Byte>(_unsafeBytes: buffer), to: address)
+        try await Int(bitPattern: send(unsafe Span<Byte>(_unsafeBytes: buffer), to: address))
     }
 
     borrowing func send(
         _ buffer: UnsafeRawBufferPointer,
         to address: Kernel.Socket.Address.IPv6
     ) async throws(Sockets.Error) -> Int {
-        try await send(unsafe Span<Byte>(_unsafeBytes: buffer), to: address)
+        try await Int(bitPattern: send(unsafe Span<Byte>(_unsafeBytes: buffer), to: address))
     }
 
     borrowing func receive(
@@ -214,7 +215,8 @@ extension Sockets.UDP.Endpoint {
             buffer: buffer.assumingMemoryBound(to: Byte.self),
             initializedCount: 0
         )
-        return try await receive(into: &output)
+        let result = try await receive(into: &output)
+        return (count: Int(bitPattern: result.count), peer: result.peer, length: result.length)
     }
 }
 
@@ -228,13 +230,13 @@ extension IO where Capabilities == Sockets.Capabilities {
             buffer: buffer.assumingMemoryBound(to: Byte.self),
             initializedCount: 0
         )
-        return try await read(from: fd, into: &output)
+        return try await Int(bitPattern: read(from: fd, into: &output))
     }
 
     func write(
         to fd: borrowing Kernel::Kernel.Descriptor,
         from buffer: UnsafeRawBufferPointer
     ) async throws(Sockets.Error) -> Int {
-        try await write(to: fd, from: unsafe Span<Byte>(_unsafeBytes: buffer))
+        try await Int(bitPattern: write(to: fd, from: unsafe Span<Byte>(_unsafeBytes: buffer)))
     }
 }

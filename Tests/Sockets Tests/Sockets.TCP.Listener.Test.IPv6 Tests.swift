@@ -4,26 +4,26 @@ import Sockets
 import Span
 import Testing
 
-extension `Sockets.TCP.Listener Tests`.Tests {
+extension Sockets.TCP.Listener.Test {
     @Suite
-    struct `Client Connect` {}
+    struct IPv6 {}
 }
 
-extension `Sockets.TCP.Listener Tests`.Tests.`Client Connect` {
+extension Sockets.TCP.Listener.Test.IPv6 {
     @Test(
-        arguments: `Sockets.TCP.Listener Tests`.Tests.Strategy.allCases
+        arguments: Sockets.TCP.Listener.Test.Strategy.allCases
     )
-    func `connect() client echoes payload round-trip per IO strategy`(
-        strategy: `Sockets.TCP.Listener Tests`.Tests.Strategy
+    func `single connection echoes payload round-trip over ::1 per IO strategy`(
+        strategy: Sockets.TCP.Listener.Test.Strategy
     ) async throws {
-        let (_, listener) = try await `Sockets.TCP.Listener Tests`.Tests.Strategy.makeServer(strategy)
+        let (_, listener) = try await makeIPv6Server(strategy)
         let clientIO = strategy.makeIO()
         let port = try await listener.port()
 
-        let payload: [UInt8] = [0xC0, 0xDE, 0xF0, 0x0D]
+        let payload: [UInt8] = [0x01, 0x23, 0x45, 0x67, 0x89]
 
         async let serverEchoed: [UInt8] = serverSideEcho(listener: listener)
-        async let clientReceived: [UInt8] = clientConnectRoundTrip(
+        async let clientReceived: [UInt8] = clientSideRoundTrip(
             io: clientIO,
             port: port,
             payload: payload
@@ -36,7 +36,28 @@ extension `Sockets.TCP.Listener Tests`.Tests.`Client Connect` {
     }
 }
 
-private func serverSideEcho(listener: Sockets.TCP.Listener) async throws -> [UInt8] {
+private func makeIPv6Server(
+    _ strategy: Sockets.TCP.Listener.Test.Strategy
+) async throws(Sockets.Error) -> (IO<Sockets.Capabilities>, Sockets.TCP.Listener) {
+    let io = strategy.makeIO()
+    let listener: Sockets.TCP.Listener
+    switch strategy {
+    case .blocking:
+        listener = try Sockets.TCP.Listener.blocking(
+            address: Kernel.Socket.Address.IPv6.loopback(port: 0),
+            io: io
+        )
+
+    case .reactive:
+        listener = try Sockets.TCP.Listener.reactive(
+            address: Kernel.Socket.Address.IPv6.loopback(port: 0),
+            io: io
+        )
+    }
+    return (io, listener)
+}
+
+private func serverSideEcho(listener: Sockets.TCP.Listener) async throws(Sockets.Error) -> [UInt8] {
     let connection = try await listener.accept()
 
     let buffer = UnsafeMutableRawBufferPointer.allocate(
@@ -63,13 +84,13 @@ private func serverSideEcho(listener: Sockets.TCP.Listener) async throws -> [UIn
     return bytes
 }
 
-private func clientConnectRoundTrip(
+private func clientSideRoundTrip(
     io: IO<Sockets.Capabilities>,
     port: UInt16,
     payload: [UInt8]
-) async throws -> [UInt8] {
+) async throws(Sockets.Error) -> [UInt8] {
     let connection = try await Sockets.TCP.Connection.connect(
-        to: Kernel.Socket.Address.IPv4.loopback(port: port),
+        to: Kernel.Socket.Address.IPv6.loopback(port: port),
         io: io
     )
 

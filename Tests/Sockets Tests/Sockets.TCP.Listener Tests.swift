@@ -4,15 +4,13 @@ import Kernel
 import Sockets
 import Testing
 
-enum `Sockets.TCP.Listener Tests` {}
-
-extension `Sockets.TCP.Listener Tests` {
+extension Sockets.TCP.Listener {
 
     @Suite(.serialized)
-    enum Tests {}
+    enum Test {}
 }
 
-extension `Sockets.TCP.Listener Tests`.Tests {
+extension Sockets.TCP.Listener.Test {
 
     enum Strategy: Sendable, CaseIterable {
         case blocking
@@ -20,7 +18,7 @@ extension `Sockets.TCP.Listener Tests`.Tests {
     }
 }
 
-extension `Sockets.TCP.Listener Tests`.Tests.Strategy {
+extension Sockets.TCP.Listener.Test.Strategy {
 
     func makeIO() -> IO<Sockets.Capabilities> {
         switch self {
@@ -31,7 +29,7 @@ extension `Sockets.TCP.Listener Tests`.Tests.Strategy {
 
     static func makeServer(
         _ strategy: Self
-    ) async throws -> (IO<Sockets.Capabilities>, Sockets.TCP.Listener) {
+    ) async throws(Sockets.Error) -> (IO<Sockets.Capabilities>, Sockets.TCP.Listener) {
         let io = strategy.makeIO()
         let listener: Sockets.TCP.Listener
         switch strategy {
@@ -48,5 +46,21 @@ extension `Sockets.TCP.Listener Tests`.Tests.Strategy {
             )
         }
         return (io, listener)
+    }
+}
+
+extension Sockets.TCP.Listener.Test {
+
+    static func client(port: UInt16) throws(Sockets.Error) -> Kernel.Descriptor {
+        do throws(Kernel.Socket.Error) {
+            let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+            try POSIX.Kernel.Socket.Connect.connect(
+                socket,
+                address: Kernel.Socket.Address.IPv4.loopback(port: port)
+            )
+            return socket
+        } catch {
+            throw .platform(error.code)
+        }
     }
 }

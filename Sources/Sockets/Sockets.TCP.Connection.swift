@@ -28,13 +28,13 @@ extension Sockets.TCP.Connection {
 
     public borrowing func read(
         into output: inout Span<Byte>.Output
-    ) async throws(Sockets.Error) -> Int {
+    ) async throws(Sockets.Error) -> Cardinal {
         try await io.read(from: descriptor, into: &output)
     }
 
     public borrowing func write(
         from bytes: Span<Byte>
-    ) async throws(Sockets.Error) -> Int {
+    ) async throws(Sockets.Error) -> Cardinal {
         try await io.write(to: descriptor, from: bytes)
     }
 
@@ -93,7 +93,7 @@ extension Sockets.TCP.Connection {
 
 extension Sockets.TCP.Connection {
 
-    package static func connectReactively(
+    package static func connect(
         _ descriptor: borrowing Kernel.Descriptor,
         to address: Kernel.Socket.Address.Storage,
         length: Kernel.Socket.Address.Length,

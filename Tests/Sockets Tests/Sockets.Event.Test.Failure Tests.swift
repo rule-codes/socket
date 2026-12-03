@@ -5,7 +5,7 @@ import Testing
 
 @testable import Sockets
 
-extension Sockets.Event.Tests {
+extension Sockets.Event.Test {
     @Test
     func `refused event connect completes readiness through typed SO_ERROR`() async {
         let io: IO<Sockets.Capabilities>

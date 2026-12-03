@@ -71,28 +71,28 @@ extension Sockets.UDP.Endpoint {
         _ bytes: Span<Byte>,
         to peer: Kernel.Socket.Address.Storage,
         length: Kernel.Socket.Address.Length
-    ) async throws(Sockets.Error) -> Int {
+    ) async throws(Sockets.Error) -> Cardinal {
         try await io.send(on: descriptor, from: bytes, to: peer, length: length)
     }
 
     public borrowing func send(
         _ bytes: Span<Byte>,
         to address: Kernel.Socket.Address.IPv4
-    ) async throws(Sockets.Error) -> Int {
+    ) async throws(Sockets.Error) -> Cardinal {
         try await send(bytes, to: address.storage, length: Kernel.Socket.Address.IPv4.size)
     }
 
     public borrowing func send(
         _ bytes: Span<Byte>,
         to address: Kernel.Socket.Address.IPv6
-    ) async throws(Sockets.Error) -> Int {
+    ) async throws(Sockets.Error) -> Cardinal {
         try await send(bytes, to: address.storage, length: Kernel.Socket.Address.IPv6.size)
     }
 
     public borrowing func receive(
         into output: inout Span<Byte>.Output
     ) async throws(Sockets.Error) -> (
-        count: Int, peer: Kernel.Socket.Address.Storage, length: Kernel.Socket.Address.Length
+        count: Cardinal, peer: Kernel.Socket.Address.Storage, length: Kernel.Socket.Address.Length
     ) {
         try await io.receive(on: descriptor, into: &output)
     }

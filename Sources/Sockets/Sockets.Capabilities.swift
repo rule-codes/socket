@@ -11,13 +11,13 @@ extension Sockets {
             @Sendable (
                 borrowing Kernel.Descriptor,
                 inout Span<Byte>.Output
-            ) async throws(Sockets.Error) -> Int
+            ) async throws(Sockets.Error) -> Cardinal
 
         public let write:
             @Sendable (
                 borrowing Kernel.Descriptor,
                 Span<Byte>
-            ) async throws(Sockets.Error) -> Int
+            ) async throws(Sockets.Error) -> Cardinal
 
         public let close: @Sendable (consuming Kernel.Descriptor) async -> Void
 
@@ -40,14 +40,14 @@ extension Sockets {
                 Span<Byte>,
                 Kernel.Socket.Address.Storage,
                 Kernel.Socket.Address.Length
-            ) async throws(Sockets.Error) -> Int
+            ) async throws(Sockets.Error) -> Cardinal
 
         public let receive:
             @Sendable (
                 borrowing Kernel.Descriptor,
                 inout Span<Byte>.Output
             ) async throws(Sockets.Error) -> (
-                count: Int,
+                count: Cardinal,
                 peer: Kernel.Socket.Address.Storage,
                 length: Kernel.Socket.Address.Length
             )
@@ -61,12 +61,12 @@ extension Sockets {
                 @Sendable @escaping (
                     borrowing Kernel.Descriptor,
                     inout Span<Byte>.Output
-                ) async throws(Sockets.Error) -> Int,
+                ) async throws(Sockets.Error) -> Cardinal,
             write:
                 @Sendable @escaping (
                     borrowing Kernel.Descriptor,
                     Span<Byte>
-                ) async throws(Sockets.Error) -> Int,
+                ) async throws(Sockets.Error) -> Cardinal,
             close: @Sendable @escaping (consuming Kernel.Descriptor) async -> Void,
             ready:
                 @Sendable @escaping (
@@ -85,13 +85,13 @@ extension Sockets {
                     Span<Byte>,
                     Kernel.Socket.Address.Storage,
                     Kernel.Socket.Address.Length
-                ) async throws(Sockets.Error) -> Int,
+                ) async throws(Sockets.Error) -> Cardinal,
             receive:
                 @Sendable @escaping (
                     borrowing Kernel.Descriptor,
                     inout Span<Byte>.Output
                 ) async throws(Sockets.Error) -> (
-                    count: Int,
+                    count: Cardinal,
                     peer: Kernel.Socket.Address.Storage,
                     length: Kernel.Socket.Address.Length
                 )

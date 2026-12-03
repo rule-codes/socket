@@ -5,7 +5,7 @@ import Testing
 
 @testable import Sockets
 
-extension Sockets.Event.Tests {
+extension Sockets.Event.Test {
     @Test
     func `IPv4 event connect preserves partial write counts and all bytes through EOF`() async {
         let io: IO<Sockets.Capabilities>

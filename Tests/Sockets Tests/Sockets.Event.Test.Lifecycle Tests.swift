@@ -4,7 +4,7 @@ import Testing
 
 @testable import Sockets
 
-extension Sockets.Event.Tests {
+extension Sockets.Event.Test {
     @Test
     func `owned shutdown is idempotent rejects new work and still closes descriptors`() async {
         let io: IO<Sockets.Capabilities>
@@ -64,9 +64,6 @@ extension Sockets.Event.Tests {
 
         owner = nil
 
-        for _ in 0..<100 where weakActor != nil {
-            await Task.yield()
-        }
         #expect(
             weakActor == nil,
             "Actor release belongs to owner/IO deinitialization, not shutdown."

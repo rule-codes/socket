@@ -5,19 +5,17 @@ import Sockets
 import Span
 import Testing
 
-enum `Sockets.UDP.Endpoint Tests` {}
-
-extension `Sockets.UDP.Endpoint Tests` {
+extension Sockets.UDP.Endpoint {
     @Suite(.serialized)
-    enum Tests {}
+    enum Test {}
 }
 
-extension `Sockets.UDP.Endpoint Tests`.Tests {
+extension Sockets.UDP.Endpoint.Test {
     @Suite
-    struct `Sockets.UDP.Endpoint — datagram round-trip` {}
+    struct `Datagram Round Trip` {}
 }
 
-extension `Sockets.UDP.Endpoint Tests`.Tests.`Sockets.UDP.Endpoint — datagram round-trip` {
+extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
     @Test
     func `IPv4 datagram round-trips client to server and back to peer`() async throws {
         let serverIO = IO<Sockets.Capabilities>.blocking(on: Kernel.Thread.Executor(mode: .serial))

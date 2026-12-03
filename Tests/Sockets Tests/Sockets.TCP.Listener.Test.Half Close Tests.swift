@@ -4,20 +4,20 @@ import Sockets
 import Span
 import Testing
 
-extension `Sockets.TCP.Listener Tests`.Tests {
+extension Sockets.TCP.Listener.Test {
     @Suite
     struct `Half Close` {}
 }
 
-extension `Sockets.TCP.Listener Tests`.Tests.`Half Close` {
+extension Sockets.TCP.Listener.Test.`Half Close` {
 
     @Test(
-        arguments: `Sockets.TCP.Listener Tests`.Tests.Strategy.allCases
+        arguments: Sockets.TCP.Listener.Test.Strategy.allCases
     )
     func `half-close echo: shutdown(.write) sends FIN, peer reads EOF per IO strategy`(
-        strategy: `Sockets.TCP.Listener Tests`.Tests.Strategy
+        strategy: Sockets.TCP.Listener.Test.Strategy
     ) async throws {
-        let (_, listener) = try await `Sockets.TCP.Listener Tests`.Tests.Strategy.makeServer(strategy)
+        let (_, listener) = try await Sockets.TCP.Listener.Test.Strategy.makeServer(strategy)
         let clientIO = IO<Sockets.Capabilities>.blocking()
         let port = try await listener.port()
 

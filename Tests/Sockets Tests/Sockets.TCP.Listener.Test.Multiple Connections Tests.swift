@@ -5,19 +5,19 @@ import Sockets
 import Span
 import Testing
 
-extension `Sockets.TCP.Listener Tests`.Tests {
+extension Sockets.TCP.Listener.Test {
     @Suite
     struct `Multiple Connections` {}
 }
 
-extension `Sockets.TCP.Listener Tests`.Tests.`Multiple Connections` {
+extension Sockets.TCP.Listener.Test.`Multiple Connections` {
     @Test(
-        arguments: `Sockets.TCP.Listener Tests`.Tests.Strategy.allCases
+        arguments: Sockets.TCP.Listener.Test.Strategy.allCases
     )
     func `three concurrent connections echoed correctly round-trip per IO strategy`(
-        strategy: `Sockets.TCP.Listener Tests`.Tests.Strategy
+        strategy: Sockets.TCP.Listener.Test.Strategy
     ) async throws {
-        let (_, listener) = try await `Sockets.TCP.Listener Tests`.Tests.Strategy.makeServer(strategy)
+        let (_, listener) = try await Sockets.TCP.Listener.Test.Strategy.makeServer(strategy)
         let port = try await listener.port()
 
         let payloads: [[UInt8]] = [
@@ -64,7 +64,7 @@ extension `Sockets.TCP.Listener Tests`.Tests.`Multiple Connections` {
     }
 }
 
-private func serverSideEcho(listener: Sockets.TCP.Listener) async throws -> [UInt8] {
+private func serverSideEcho(listener: Sockets.TCP.Listener) async throws(Sockets.Error) -> [UInt8] {
     let connection = try await listener.accept()
 
     let buffer = UnsafeMutableRawBufferPointer.allocate(
@@ -95,13 +95,8 @@ private func clientSideRoundTrip(
     io: IO<Sockets.Capabilities>,
     port: UInt16,
     payload: [UInt8]
-) async throws -> [UInt8] {
-    let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
-    try POSIX.Kernel.Socket.Connect.connect(
-        socket,
-        address: Kernel.Socket.Address.IPv4.loopback(port: port)
-    )
-    let descriptor = consume socket
+) async throws(Sockets.Error) -> [UInt8] {
+    let descriptor = try Sockets.TCP.Listener.Test.client(port: port)
 
     let writePtr = UnsafeMutableRawBufferPointer.allocate(
         byteCount: payload.count,

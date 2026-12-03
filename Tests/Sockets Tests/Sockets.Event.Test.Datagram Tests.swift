@@ -5,7 +5,7 @@ import Testing
 
 @testable import Sockets
 
-extension Sockets.Event.Tests {
+extension Sockets.Event.Test {
     @Test
     func `event UDP preserves payload and exact sender identity`() async {
         let io: IO<Sockets.Capabilities>
