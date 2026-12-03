@@ -178,7 +178,7 @@ extension Sockets.TCP.Connection {
     }
 
     borrowing func write(from buffer: UnsafeMutableRawBufferPointer) async throws(Sockets.Error) -> Int {
-        try await write(from: UnsafeRawBufferPointer(buffer))
+        unsafe try await write(from: UnsafeRawBufferPointer(buffer))
     }
 }
 

@@ -107,7 +107,7 @@ private func clientSideRoundTrip(
         unsafe writePtr[i] = byte
     }
     let writeBuffer = unsafe Span<Byte>(_unsafeBytes: UnsafeRawBufferPointer(writePtr))
-    _ = unsafe try await io.write(to: descriptor, from: writeBuffer)
+    _ = try await io.write(to: descriptor, from: writeBuffer)
 
     let readPtr = UnsafeMutableRawBufferPointer.allocate(
         byteCount: 1024,

@@ -36,11 +36,11 @@ extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
         defer { unsafe sendPtr.deallocate() }
         for (i, byte) in payload.enumerated() { unsafe sendPtr[i] = byte }
         let sendSpan = unsafe Span<Byte>(_unsafeBytes: UnsafeRawBufferPointer(sendPtr))
-        let sent = unsafe try await client.send(
+        let sent = try await client.send(
             sendSpan,
             to: Kernel.Socket.Address.IPv4.loopback(port: serverPort)
         )
-        #expect(sent == payload.count, "Client sent the whole datagram.")
+        #expect(Int(bitPattern: sent) == payload.count, "Client sent the whole datagram.")
 
         let recvPtr = UnsafeMutableRawBufferPointer.allocate(byteCount: 1024, alignment: 1)
         defer { unsafe recvPtr.deallocate() }
@@ -53,8 +53,8 @@ extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
 
         let echoSlice = unsafe UnsafeRawBufferPointer(start: recvPtr.baseAddress, count: received)
         let echoSpan = unsafe Span<Byte>(_unsafeBytes: echoSlice)
-        let echoed = unsafe try await server.send(echoSpan, to: peer, length: peerLength)
-        #expect(echoed == payload.count, "Server echoed the whole datagram.")
+        let echoed = try await server.send(echoSpan, to: peer, length: peerLength)
+        #expect(Int(bitPattern: echoed) == payload.count, "Server echoed the whole datagram.")
 
         let clientRecvPtr = UnsafeMutableRawBufferPointer.allocate(byteCount: 1024, alignment: 1)
         defer { unsafe clientRecvPtr.deallocate() }
@@ -91,11 +91,11 @@ extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
         defer { unsafe sendPtr.deallocate() }
         for (i, byte) in payload.enumerated() { unsafe sendPtr[i] = byte }
         let sendSpan = unsafe Span<Byte>(_unsafeBytes: UnsafeRawBufferPointer(sendPtr))
-        let sent = unsafe try await client.send(
+        let sent = try await client.send(
             sendSpan,
             to: Kernel.Socket.Address.IPv6.loopback(port: serverPort)
         )
-        #expect(sent == payload.count, "Client sent the whole datagram.")
+        #expect(Int(bitPattern: sent) == payload.count, "Client sent the whole datagram.")
 
         let recvPtr = UnsafeMutableRawBufferPointer.allocate(byteCount: 1024, alignment: 1)
         defer { unsafe recvPtr.deallocate() }
@@ -108,8 +108,8 @@ extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
 
         let echoSlice = unsafe UnsafeRawBufferPointer(start: recvPtr.baseAddress, count: received)
         let echoSpan = unsafe Span<Byte>(_unsafeBytes: echoSlice)
-        let echoed = unsafe try await server.send(echoSpan, to: peer, length: peerLength)
-        #expect(echoed == payload.count, "Server echoed the whole datagram.")
+        let echoed = try await server.send(echoSpan, to: peer, length: peerLength)
+        #expect(Int(bitPattern: echoed) == payload.count, "Server echoed the whole datagram.")
 
         let clientRecvPtr = UnsafeMutableRawBufferPointer.allocate(byteCount: 1024, alignment: 1)
         defer { unsafe clientRecvPtr.deallocate() }

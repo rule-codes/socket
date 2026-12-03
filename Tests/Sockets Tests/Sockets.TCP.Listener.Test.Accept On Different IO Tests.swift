@@ -97,16 +97,16 @@ private func markedIO(
 ) -> IO<Sockets.Capabilities> {
     let capabilities = Sockets.Capabilities(
         prepare: inner.capabilities.prepare,
-        read: { fd, buffer throws(Sockets.Error) -> Int in
+        read: { fd, buffer throws(Sockets.Error) -> Cardinal in
             await marker.hit()
             return try await inner.capabilities.read(fd, &buffer)
         },
-        write: unsafe inner.capabilities.write,
+        write: inner.capabilities.write,
         close: inner.capabilities.close,
         ready: inner.capabilities.ready,
         connect: inner.capabilities.connect,
-        send: unsafe inner.capabilities.send,
-        receive: unsafe inner.capabilities.receive
+        send: inner.capabilities.send,
+        receive: inner.capabilities.receive
     )
     return IO(capabilities: capabilities, runner: inner.runner)
 }
