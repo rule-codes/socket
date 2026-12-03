@@ -119,7 +119,6 @@ extension IO where Capabilities == Sockets.Capabilities {
     }
 }
 
-
 extension IO where Capabilities == Sockets.Capabilities {
 
     public static func events(

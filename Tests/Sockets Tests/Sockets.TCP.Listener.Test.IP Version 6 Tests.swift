@@ -6,10 +6,10 @@ import Testing
 
 extension Sockets.TCP.Listener.Test {
     @Suite
-    struct IPv6 {}
+    struct `IP Version 6` {}
 }
 
-extension Sockets.TCP.Listener.Test.IPv6 {
+extension Sockets.TCP.Listener.Test.`IP Version 6` {
     @Test(
         arguments: Sockets.TCP.Listener.Test.Strategy.allCases
     )
