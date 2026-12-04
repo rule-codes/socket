@@ -68,8 +68,8 @@
                     measurement.record.before()
                 },
                 connect: inner.capabilities.connect,
-                send: unsafe inner.capabilities.send,
-                receive: unsafe inner.capabilities.receive
+                send: inner.capabilities.send,
+                receive: inner.capabilities.receive
             )
             return IO(capabilities: capabilities, runner: inner.runner)
         }
@@ -81,13 +81,13 @@
                     measurement.record.after()
                     try inner.prepare(fd)
                 },
-                read: unsafe inner.capabilities.read,
-                write: unsafe inner.capabilities.write,
+                read: inner.capabilities.read,
+                write: inner.capabilities.write,
                 close: inner.capabilities.close,
                 ready: inner.capabilities.ready,
                 connect: inner.capabilities.connect,
-                send: unsafe inner.capabilities.send,
-                receive: unsafe inner.capabilities.receive
+                send: inner.capabilities.send,
+                receive: inner.capabilities.receive
             )
             return IO(capabilities: capabilities, runner: inner.runner)
         }
