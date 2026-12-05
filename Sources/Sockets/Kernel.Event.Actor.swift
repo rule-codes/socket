@@ -97,7 +97,7 @@ extension Kernel.Event.Actor {
     }
 
     internal func close(_ descriptor: consuming Kernel.Descriptor) {
-        deregister(Kernel.Event.ID(descriptor: descriptor))
+        deregister(Kernel.Event.ID.descriptor(descriptor))
         Sockets.Event.close(consume descriptor)
     }
 }

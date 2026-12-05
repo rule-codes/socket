@@ -11,7 +11,7 @@ extension Sockets.Event {
         _ descriptor: borrowing Kernel::Kernel.Descriptor
     ) throws(Sockets.Error) {
         do throws(Kernel::Kernel.File.Control.Error) {
-            try Kernel::Kernel.File.Control.setNonBlocking(descriptor)
+            try Kernel::Kernel.File.Control.set(descriptor, blocking: .disabled)
         } catch {
             throw Sockets.Error(error)
         }

@@ -13,7 +13,7 @@ func makeReactiveIO() -> IO<Sockets.Capabilities> {
     let capabilities = Sockets.Capabilities(
         prepare: { fd throws(Sockets.Error) in
             do throws(Kernel.File.Control.Error) {
-                try Kernel.File.Control.setNonBlocking(fd)
+                try Kernel.File.Control.set(fd, blocking: .disabled)
             } catch {
                 switch error {
                 case .platform(let value): throw .platform(value.code)
