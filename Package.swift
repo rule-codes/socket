@@ -56,12 +56,18 @@ let package = Package(
             name: "Sockets IP Address",
             dependencies: [
                 .target(name: "Sockets"),
+                .product(name: "IO Kernel", package: "io-kernel"),
+                .product(name: "Kernel", package: "kernel"),
                 .product(name: "IP Address", package: "ip-address"),
             ]
         ),
         .testTarget(
             name: "Sockets IP Address Tests",
-            dependencies: [.target(name: "Sockets IP Address")]
+            dependencies: [
+                .target(name: "Sockets IP Address"),
+                .product(name: "IO Kernel", package: "io-kernel"),
+                .product(name: "Kernel", package: "kernel"),
+            ]
         ),
     ],
     swiftLanguageModes: [.v6]

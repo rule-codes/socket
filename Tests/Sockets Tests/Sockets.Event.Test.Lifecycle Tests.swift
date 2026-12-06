@@ -28,10 +28,10 @@ extension Sockets.Event.Test {
             return
         }
 
-        unsafe (_ = io.runner.executor())
+        _ = unsafe io.runner.executor()
         await io.runner.shutdown()
         await io.runner.shutdown()
-        unsafe (_ = io.runner.executor())
+        _ = unsafe io.runner.executor()
 
         do throws(Sockets.Error) {
             try io.prepare(descriptor)
@@ -56,7 +56,7 @@ extension Sockets.Event.Test {
         #expect(weakActor != nil)
         await owner!.shutdown()
         await owner!.shutdown()
-        unsafe (_ = owner!.executor)
+        _ = unsafe owner!.executor
         #expect(
             weakActor != nil,
             "Shutdown must retain the actor backing runner.executor for the owner lifetime."
@@ -91,7 +91,7 @@ extension Sockets.Event.Test {
         } catch {
             #expect(error == .ioShutdown)
         }
-        unsafe (_ = owner.executor)
+        _ = unsafe owner.executor
     }
 
     @Test
