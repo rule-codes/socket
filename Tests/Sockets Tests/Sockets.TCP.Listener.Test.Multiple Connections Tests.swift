@@ -3,7 +3,7 @@ import Kernel
 import Sockets
 import Span
 import Testing
-import Thread_Executor
+import Thread
 
 extension Sockets.TCP.Listener.Test {
     @Suite
@@ -31,17 +31,17 @@ extension Sockets.TCP.Listener.Test.`Multiple Connections` {
         async let server2: [UInt8] = serverSideEcho(listener: listener)
 
         async let client0: [UInt8] = clientSideRoundTrip(
-            io: IO<Sockets.Capabilities>.blocking(on: Kernel.Thread.Executor(mode: .serial)),
+            io: IO<Sockets.Capabilities>.blocking(on: Thread.Executor(mode: .serial)),
             port: port,
             payload: payloads[0]
         )
         async let client1: [UInt8] = clientSideRoundTrip(
-            io: IO<Sockets.Capabilities>.blocking(on: Kernel.Thread.Executor(mode: .serial)),
+            io: IO<Sockets.Capabilities>.blocking(on: Thread.Executor(mode: .serial)),
             port: port,
             payload: payloads[1]
         )
         async let client2: [UInt8] = clientSideRoundTrip(
-            io: IO<Sockets.Capabilities>.blocking(on: Kernel.Thread.Executor(mode: .serial)),
+            io: IO<Sockets.Capabilities>.blocking(on: Thread.Executor(mode: .serial)),
             port: port,
             payload: payloads[2]
         )

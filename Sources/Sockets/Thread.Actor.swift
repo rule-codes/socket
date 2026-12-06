@@ -1,15 +1,15 @@
 internal import Kernel
 internal import Span
-internal import Thread_Actor
+internal import Thread
 
-extension Kernel.Thread.Actor {
+extension Thread.Actor {
 
     internal func read(
         from descriptor: borrowing Kernel.Descriptor,
         into output: inout Span<Byte>.Output
     ) throws(Sockets.Error) -> Cardinal {
         do throws(Kernel.IO.Read.Error) {
-            return try Cardinal(UInt(Kernel.IO.Read.read(descriptor, into: &output)))
+            return try Kernel.IO.Read.read(descriptor, into: &output)
         } catch {
             throw Sockets.Error(error)
         }
@@ -20,7 +20,7 @@ extension Kernel.Thread.Actor {
         from bytes: Span<Byte>
     ) throws(Sockets.Error) -> Cardinal {
         do throws(Kernel.IO.Write.Error) {
-            return try Cardinal(UInt(Kernel.IO.Write.write(descriptor, from: bytes)))
+            return try Kernel.IO.Write.write(descriptor, from: bytes)
         } catch {
             throw Sockets.Error(error)
         }
@@ -59,7 +59,7 @@ extension Kernel.Thread.Actor {
                 address: address,
                 addressLength: length
             )
-            return Cardinal(UInt(count))
+            return count
         } catch {
             throw Sockets.Error(error)
         }
@@ -73,7 +73,7 @@ extension Kernel.Thread.Actor {
     ) {
         do throws(Kernel.Socket.Error) {
             let result = try POSIX.Kernel.Socket.Receive.from(descriptor, into: &output)
-            return (count: Cardinal(UInt(result.count)), peer: result.address, length: result.addressLength)
+            return (count: result.count, peer: result.address, length: result.addressLength)
         } catch {
             throw Sockets.Error(error)
         }

@@ -3,7 +3,7 @@ import Kernel
 import Sockets
 import Span
 import Testing
-import Thread_Executor
+import Thread
 
 extension Sockets.UDP.Endpoint {
     @Suite(.serialized)
@@ -18,7 +18,7 @@ extension Sockets.UDP.Endpoint.Test {
 extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
     @Test
     func `IPv4 datagram round-trips client to server and back to peer`() async throws {
-        let serverIO = IO<Sockets.Capabilities>.blocking(on: Kernel.Thread.Executor(mode: .serial))
+        let serverIO = IO<Sockets.Capabilities>.blocking(on: Thread.Executor(mode: .serial))
         let clientIO = IO<Sockets.Capabilities>.blocking()
         let server = try Sockets.UDP.Endpoint.bound(
             to: Kernel.Socket.Address.IPv4.loopback(port: 0),
@@ -73,7 +73,7 @@ extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
 
     @Test
     func `IPv6 datagram round-trips client to server and back to peer over ::1`() async throws {
-        let serverIO = IO<Sockets.Capabilities>.blocking(on: Kernel.Thread.Executor(mode: .serial))
+        let serverIO = IO<Sockets.Capabilities>.blocking(on: Thread.Executor(mode: .serial))
         let clientIO = IO<Sockets.Capabilities>.blocking()
         let server = try Sockets.UDP.Endpoint.bound(
             to: Kernel.Socket.Address.IPv6.loopback(port: 0),

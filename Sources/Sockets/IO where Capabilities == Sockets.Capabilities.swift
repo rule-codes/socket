@@ -1,8 +1,7 @@
 public import IO_Kernel
 public import Kernel
 public import Span
-internal import Thread_Actor
-public import Thread_Executor
+public import Thread
 
 extension IO where Capabilities == Sockets.Capabilities {
 
@@ -83,8 +82,8 @@ extension IO where Capabilities == Sockets.Capabilities {
         blocking(on: _sharedExecutors.next())
     }
 
-    public static func blocking(on executor: Kernel::Kernel.Thread.Executor) -> IO<Sockets.Capabilities> {
-        let actor = Kernel::Kernel.Thread.Actor(executor: executor)
+    public static func blocking(on executor: Thread::Thread.Executor) -> IO<Sockets.Capabilities> {
+        let actor = Thread::Thread.Actor(executor: executor)
         let capabilities = Sockets.Capabilities(
             prepare: { _ throws(Sockets.Error) in },
             read: { fd, buffer throws(Sockets.Error) -> Cardinal in
@@ -281,4 +280,4 @@ extension IO where Capabilities == Sockets.Capabilities {
     }
 }
 
-private let _sharedExecutors: Kernel::Kernel.Thread.Executor.Sharded = .init()
+private let _sharedExecutors: Thread::Thread.Executor.Sharded = .init()

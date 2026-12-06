@@ -2,7 +2,7 @@ import IO_Kernel
 import Kernel
 import Sockets
 import Testing
-import Thread_Executor
+import Thread
 
 extension Sockets.TCP.Listener {
 
@@ -22,7 +22,7 @@ extension Sockets.TCP.Listener.Test.Strategy {
 
     func makeIO() -> IO<Sockets.Capabilities> {
         switch self {
-        case .blocking: return .blocking(on: Kernel.Thread.Executor(mode: .serial))
+        case .blocking: return .blocking(on: Thread.Executor(mode: .serial))
         case .reactive: return makeReactiveIO()
         }
     }

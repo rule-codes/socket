@@ -11,7 +11,7 @@ extension Kernel.Event.Actor {
         let registration = try register(descriptor)
         while true {
             do throws(Kernel.IO.Read.Error) {
-                return try Cardinal(UInt(Kernel.IO.Read.read(descriptor, into: &output)))
+                return try Kernel.IO.Read.read(descriptor, into: &output)
             } catch .blocking(.wouldBlock) {
                 try await wait(for: registration, interest: .read)
             } catch {
@@ -27,7 +27,7 @@ extension Kernel.Event.Actor {
         let registration = try register(descriptor)
         while true {
             do throws(Kernel.IO.Write.Error) {
-                return try Cardinal(UInt(Kernel.IO.Write.write(descriptor, from: bytes)))
+                return try Kernel.IO.Write.write(descriptor, from: bytes)
             } catch .blocking(.wouldBlock) {
                 try await wait(for: registration, interest: .write)
             } catch {
@@ -59,7 +59,7 @@ extension Kernel.Event.Actor {
                     address: address,
                     addressLength: length
                 )
-                return Cardinal(UInt(count))
+                return count
             } catch  where (error.code == .EAGAIN || error.code == .EWOULDBLOCK) {
                 try await wait(for: registration, interest: .write)
             } catch {
@@ -84,7 +84,7 @@ extension Kernel.Event.Actor {
                     into: &output
                 )
                 return (
-                    count: Cardinal(UInt(result.count)),
+                    count: result.count,
                     peer: result.address,
                     length: result.addressLength
                 )

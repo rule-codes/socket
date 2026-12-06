@@ -3,13 +3,12 @@ import Kernel
 import POSIX_Kernel_Poll
 import Sockets
 import Span
-import Thread_Actor
-import Thread_Executor
+import Thread
 
-private let _reactiveTestExecutors: Kernel.Thread.Executor.Sharded = .init()
+private let _reactiveTestExecutors: Thread.Executor.Sharded = .init()
 
 func makeReactiveIO() -> IO<Sockets.Capabilities> {
-    let actor = Kernel.Thread.Actor(executor: _reactiveTestExecutors.next())
+    let actor = Thread.Actor(executor: _reactiveTestExecutors.next())
     let capabilities = Sockets.Capabilities(
         prepare: { fd throws(Sockets.Error) in
             do throws(Kernel.File.Control.Error) {
@@ -64,7 +63,7 @@ func makeReactiveIO() -> IO<Sockets.Capabilities> {
     return IO(capabilities: capabilities, runner: runner)
 }
 
-extension Kernel.Thread.Actor {
+extension Thread.Actor {
 
     func testReactiveRead(
         from descriptor: borrowing Kernel.Descriptor,
@@ -72,7 +71,7 @@ extension Kernel.Thread.Actor {
     ) throws(Sockets.Error) -> Cardinal {
         while true {
             do throws(Kernel.IO.Read.Error) {
-                return try Cardinal(UInt(Kernel.IO.Read.read(descriptor, into: &output)))
+                return try Kernel.IO.Read.read(descriptor, into: &output)
             } catch {
                 guard error.code == .EAGAIN || error.code == .EWOULDBLOCK else {
                     throw .platform(error.code)
@@ -88,7 +87,7 @@ extension Kernel.Thread.Actor {
     ) throws(Sockets.Error) -> Cardinal {
         while true {
             do throws(Kernel.IO.Write.Error) {
-                return try Cardinal(UInt(Kernel.IO.Write.write(descriptor, from: bytes)))
+                return try Kernel.IO.Write.write(descriptor, from: bytes)
             } catch {
                 guard error.code == .EAGAIN || error.code == .EWOULDBLOCK else {
                     throw .platform(error.code)
@@ -112,7 +111,7 @@ extension Kernel.Thread.Actor {
                     address: address,
                     addressLength: length
                 )
-                return Cardinal(UInt(count))
+                return count
             } catch {
                 guard error.code == .EAGAIN || error.code == .EWOULDBLOCK else {
                     throw .platform(error.code)
@@ -131,7 +130,7 @@ extension Kernel.Thread.Actor {
         while true {
             do throws(Kernel.Socket.Error) {
                 let result = try POSIX.Kernel.Socket.Receive.from(descriptor, into: &output)
-                return (count: Cardinal(UInt(result.count)), peer: result.address, length: result.addressLength)
+                return (count: result.count, peer: result.address, length: result.addressLength)
             } catch {
                 guard error.code == .EAGAIN || error.code == .EWOULDBLOCK else {
                     throw .platform(error.code)

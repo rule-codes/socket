@@ -3,7 +3,7 @@ import Kernel
 import Sockets
 import Span
 import Testing
-import Thread_Executor
+import Thread
 
 extension Sockets.TCP.Listener.Test {
     @Suite
@@ -18,9 +18,9 @@ extension Sockets.TCP.Listener.Test.`Accept On Different IO` {
         async throws
     {
 
-        let listenerExecutor = Kernel.Thread.Executor(mode: .serial)
-        let acceptExecutor = Kernel.Thread.Executor(mode: .serial)
-        let clientExecutor = Kernel.Thread.Executor(mode: .serial)
+        let listenerExecutor = Thread.Executor(mode: .serial)
+        let acceptExecutor = Thread.Executor(mode: .serial)
+        let clientExecutor = Thread.Executor(mode: .serial)
         defer {
             listenerExecutor.shutdown()
             acceptExecutor.shutdown()

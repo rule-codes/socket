@@ -33,8 +33,7 @@ let package = Package(
             dependencies: [
                 .product(name: "IO Kernel", package: "io-kernel"),
                 .product(name: "Kernel", package: "kernel"),
-                .product(name: "Thread Actor", package: "thread"),
-                .product(name: "Thread Executor", package: "thread"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "Span", package: "span"),
             ]
         ),
@@ -46,8 +45,7 @@ let package = Package(
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Span", package: "span"),
 
-                .product(name: "Thread Actor", package: "thread"),
-                .product(name: "Thread Executor", package: "thread"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "POSIX Kernel Poll", package: "posix"),
             ],
             path: "Tests/Sockets Tests"
