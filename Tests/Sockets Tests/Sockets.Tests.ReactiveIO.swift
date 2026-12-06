@@ -1,10 +1,10 @@
-import Thread_Executor
 import IO_Kernel
 import Kernel
 import POSIX_Kernel_Poll
 import Sockets
 import Span
 import Thread_Actor
+import Thread_Executor
 
 private let _reactiveTestExecutors: Kernel.Thread.Executor.Sharded = .init()
 

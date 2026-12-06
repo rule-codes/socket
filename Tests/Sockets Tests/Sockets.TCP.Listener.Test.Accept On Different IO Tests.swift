@@ -1,9 +1,9 @@
-import Thread_Executor
 import IO_Kernel
 import Kernel
 import Sockets
 import Span
 import Testing
+import Thread_Executor
 
 extension Sockets.TCP.Listener.Test {
     @Suite

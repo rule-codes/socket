@@ -1,8 +1,8 @@
-public import Thread_Executor
 public import IO_Kernel
 public import Kernel
 public import Span
 internal import Thread_Actor
+public import Thread_Executor
 
 extension IO where Capabilities == Sockets.Capabilities {
 

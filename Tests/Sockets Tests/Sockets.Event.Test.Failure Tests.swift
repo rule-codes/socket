@@ -166,7 +166,7 @@ extension Sockets.Event.Test {
             }
             return failures
         }
-        failures.forEach { Issue.record("Cancellation fixture failed: \($0)") }
+        for element in failures { Issue.record("Cancellation fixture failed: \(element)") }
 
         await io.runner.shutdown()
     }
@@ -255,7 +255,7 @@ extension Sockets.Event.Test {
             }
             return failures
         }
-        failures.forEach { Issue.record("Deadline fixture failed: \($0)") }
+        for element in failures { Issue.record("Deadline fixture failed: \(element)") }
 
         await io.runner.shutdown()
     }

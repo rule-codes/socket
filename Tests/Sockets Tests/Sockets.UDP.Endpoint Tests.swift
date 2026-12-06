@@ -1,9 +1,9 @@
-import Thread_Executor
 import IO_Kernel
 import Kernel
 import Sockets
 import Span
 import Testing
+import Thread_Executor
 
 extension Sockets.UDP.Endpoint {
     @Suite(.serialized)
@@ -47,7 +47,7 @@ extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
         let (received, peer, peerLength) = unsafe try await server.receive(into: recvPtr)
         var serverBytes: [UInt8] = []
         serverBytes.reserveCapacity(received)
-        (0..<received).forEach { i in serverBytes.append(unsafe recvPtr[i]) }
+        for i in (0..<received) { serverBytes.append(unsafe recvPtr[i]) }
         #expect(serverBytes == payload, "Server received the datagram the client sent.")
         #expect(peer.family == .inet, "Reported sender address is IPv4.")
 
@@ -61,7 +61,7 @@ extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
         let (echoCount, _, _) = unsafe try await client.receive(into: clientRecvPtr)
         var clientBytes: [UInt8] = []
         clientBytes.reserveCapacity(echoCount)
-        (0..<echoCount).forEach { i in clientBytes.append(unsafe clientRecvPtr[i]) }
+        for i in (0..<echoCount) { clientBytes.append(unsafe clientRecvPtr[i]) }
         #expect(
             clientBytes == payload,
             "Client received its datagram echoed back to its peer address."
@@ -102,7 +102,7 @@ extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
         let (received, peer, peerLength) = unsafe try await server.receive(into: recvPtr)
         var serverBytes: [UInt8] = []
         serverBytes.reserveCapacity(received)
-        (0..<received).forEach { i in serverBytes.append(unsafe recvPtr[i]) }
+        for i in (0..<received) { serverBytes.append(unsafe recvPtr[i]) }
         #expect(serverBytes == payload, "Server received the datagram the client sent.")
         #expect(peer.family == .inet6, "Reported sender address is IPv6.")
 
@@ -116,7 +116,7 @@ extension Sockets.UDP.Endpoint.Test.`Datagram Round Trip` {
         let (echoCount, _, _) = unsafe try await client.receive(into: clientRecvPtr)
         var clientBytes: [UInt8] = []
         clientBytes.reserveCapacity(echoCount)
-        (0..<echoCount).forEach { i in clientBytes.append(unsafe clientRecvPtr[i]) }
+        for i in (0..<echoCount) { clientBytes.append(unsafe clientRecvPtr[i]) }
         #expect(
             clientBytes == payload,
             "Client received its datagram echoed back to its peer address."

@@ -1,9 +1,9 @@
-import Thread_Executor
 import IO_Kernel
 import Kernel
 import Sockets
 import Span
 import Testing
+import Thread_Executor
 
 extension Sockets.TCP.Listener.Test {
     @Suite
@@ -87,7 +87,7 @@ private func serverSideEcho(listener: Sockets.TCP.Listener) async throws(Sockets
 
     var bytes: [UInt8] = []
     bytes.reserveCapacity(readCount)
-    (0..<readCount).forEach { i in bytes.append(unsafe buffer[i]) }
+    for i in (0..<readCount) { bytes.append(unsafe buffer[i]) }
     return bytes
 }
 
@@ -123,6 +123,6 @@ private func clientSideRoundTrip(
 
     var bytes: [UInt8] = []
     bytes.reserveCapacity(readCount)
-    (0..<readCount).forEach { i in bytes.append(unsafe readPtr[i]) }
+    for i in (0..<readCount) { bytes.append(unsafe readPtr[i]) }
     return bytes
 }

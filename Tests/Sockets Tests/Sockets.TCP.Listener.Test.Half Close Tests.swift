@@ -72,7 +72,7 @@ extension Sockets.TCP.Listener.Test.`Half Close` {
 
                 var received: [UInt8] = []
                 received.reserveCapacity(n)
-                (0..<n).forEach { i in received.append(unsafe rbuf[i]) }
+                for i in (0..<n) { received.append(unsafe rbuf[i]) }
                 #expect(received == payload, "Client received its own payload echoed back.")
 
                 let eof = unsafe try await clientIO.read(from: descriptor, into: rbuf)

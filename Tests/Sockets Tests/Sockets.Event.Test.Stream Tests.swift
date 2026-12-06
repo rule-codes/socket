@@ -48,7 +48,7 @@ extension Sockets.Event.Test {
                     while received < count {
                         let read = unsafe try await connection.read(into: buffer)
                         #expect(read > 0)
-                        (0..<read).forEach { index in
+                        for index in (0..<read) {
                             #expect(
                                 unsafe buffer[index] == UInt8(truncatingIfNeeded: received + index)
                             )
@@ -88,7 +88,7 @@ extension Sockets.Event.Test {
                         alignment: 1
                     )
                     defer { unsafe buffer.deallocate() }
-                    (0..<count).forEach { index in
+                    for index in (0..<count) {
                         unsafe buffer[index] = UInt8(truncatingIfNeeded: index)
                     }
 
@@ -132,7 +132,7 @@ extension Sockets.Event.Test {
             }
             return failures
         }
-        failures.forEach { Issue.record("IPv4 event stream fixture failed: \($0)") }
+        for element in failures { Issue.record("IPv4 event stream fixture failed: \(element)") }
 
         await io.runner.shutdown()
     }
@@ -226,7 +226,7 @@ extension Sockets.Event.Test {
                         #expect(next > 0)
                         echoed += next
                     }
-                    payload.indices.forEach { index in
+                    for index in payload.indices {
                         #expect(unsafe read[index] == payload[index])
                     }
                     let eof = unsafe try await connection.read(into: read)
@@ -247,7 +247,7 @@ extension Sockets.Event.Test {
             }
             return failures
         }
-        failures.forEach { Issue.record("IPv6 event stream fixture failed: \($0)") }
+        for element in failures { Issue.record("IPv6 event stream fixture failed: \(element)") }
 
         await io.runner.shutdown()
     }

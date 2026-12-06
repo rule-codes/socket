@@ -49,7 +49,7 @@ extension Sockets.Event.Test {
             #expect(result.count == payload.count)
             #expect(result.peer.family == .inet)
             #expect(result.peer._port == clientPort)
-            (0..<result.count).forEach { index in
+            for index in (0..<result.count) {
                 #expect(unsafe receive[index] == payload[index])
             }
 

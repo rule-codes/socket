@@ -18,7 +18,7 @@
     extension `Sockets.IP.Address Tests`.`Sockets IP Address Tests`.Unit {
         @Test
         func `IPv4 conversion preserves address and port`() {
-            let ip = IPv4.Address(rawValue: 0xc000_0201)
+            let ip = IETF.RFC.`791`.IPv4.Address(rawValue: 0xc000_0201)
             let socket = Kernel.Socket.Address.IPv4(ip: ip, port: 443)
 
             #expect(socket.ip == ip)
@@ -27,7 +27,7 @@
 
         @Test
         func `IPv6 conversion preserves address and metadata`() {
-            let ip = IPv6.Address(0x2001, 0x0db8, 0, 1, 2, 3, 4, 5)
+            let ip = IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 1, 2, 3, 4, 5)
             let socket = Kernel.Socket.Address.IPv6(
                 ip: ip,
                 port: 8443,
