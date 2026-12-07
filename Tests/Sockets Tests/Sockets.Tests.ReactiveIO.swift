@@ -105,13 +105,12 @@ extension Thread.Actor {
     ) throws(Sockets.Error) -> Cardinal {
         while true {
             do throws(Kernel.Socket.Error) {
-                let count = try POSIX.Kernel.Socket.Send.to(
+                return try POSIX.Kernel.Socket.Send.to(
                     descriptor,
                     from: bytes,
                     address: address,
                     addressLength: length
                 )
-                return count
             } catch {
                 guard error.code == .EAGAIN || error.code == .EWOULDBLOCK else {
                     throw .platform(error.code)

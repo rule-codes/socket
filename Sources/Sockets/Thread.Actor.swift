@@ -53,13 +53,12 @@ extension Thread.Actor {
         length: Kernel.Socket.Address.Length
     ) throws(Sockets.Error) -> Cardinal {
         do throws(Kernel.Socket.Error) {
-            let count = try POSIX.Kernel.Socket.Send.to(
+            return try POSIX.Kernel.Socket.Send.to(
                 descriptor,
                 from: bytes,
                 address: address,
                 addressLength: length
             )
-            return count
         } catch {
             throw Sockets.Error(error)
         }

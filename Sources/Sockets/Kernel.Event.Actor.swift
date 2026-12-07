@@ -8,12 +8,11 @@ extension Kernel.Event.Actor {
         from descriptor: borrowing Kernel.Descriptor,
         into output: inout Span<Byte>.Output
     ) async throws(Kernel.Event.Failure) -> Cardinal {
-        let registration = try register(descriptor)
         while true {
             do throws(Kernel.IO.Read.Error) {
                 return try Kernel.IO.Read.read(descriptor, into: &output)
             } catch .blocking(.wouldBlock) {
-                try await wait(for: registration, interest: .read)
+                try await wait(on: descriptor, interest: .read)
             } catch {
                 throw .right(.platform(error.code))
             }
@@ -24,12 +23,11 @@ extension Kernel.Event.Actor {
         to descriptor: borrowing Kernel.Descriptor,
         from bytes: Span<Byte>
     ) async throws(Kernel.Event.Failure) -> Cardinal {
-        let registration = try register(descriptor)
         while true {
             do throws(Kernel.IO.Write.Error) {
                 return try Kernel.IO.Write.write(descriptor, from: bytes)
             } catch .blocking(.wouldBlock) {
-                try await wait(for: registration, interest: .write)
+                try await wait(on: descriptor, interest: .write)
             } catch {
                 throw .right(.platform(error.code))
             }
@@ -40,8 +38,7 @@ extension Kernel.Event.Actor {
         from descriptor: borrowing Kernel.Descriptor,
         interest: Kernel.Event.Interest
     ) async throws(Kernel.Event.Failure) {
-        let registration = try register(descriptor)
-        try await wait(for: registration, interest: interest)
+        try await wait(on: descriptor, interest: interest)
     }
 
     internal func send(
@@ -50,18 +47,16 @@ extension Kernel.Event.Actor {
         to address: Kernel.Socket.Address.Storage,
         length: Kernel.Socket.Address.Length
     ) async throws(Kernel.Event.Failure) -> Cardinal {
-        let registration = try register(descriptor)
         while true {
             do throws(Kernel.Socket.Error) {
-                let count = try POSIX.Kernel.Socket.Send.to(
+                return try POSIX.Kernel.Socket.Send.to(
                     descriptor,
                     from: bytes,
                     address: address,
                     addressLength: length
                 )
-                return count
             } catch  where (error.code == .EAGAIN || error.code == .EWOULDBLOCK) {
-                try await wait(for: registration, interest: .write)
+                try await wait(on: descriptor, interest: .write)
             } catch {
                 throw .right(.platform(error.code))
             }
@@ -76,7 +71,6 @@ extension Kernel.Event.Actor {
         peer: Kernel.Socket.Address.Storage,
         length: Kernel.Socket.Address.Length
     ) {
-        let registration = try register(descriptor)
         while true {
             do throws(Kernel.Socket.Error) {
                 let result = try POSIX.Kernel.Socket.Receive.from(
@@ -89,7 +83,7 @@ extension Kernel.Event.Actor {
                     length: result.addressLength
                 )
             } catch  where (error.code == .EAGAIN || error.code == .EWOULDBLOCK) {
-                try await wait(for: registration, interest: .read)
+                try await wait(on: descriptor, interest: .read)
             } catch {
                 throw .right(.platform(error.code))
             }
@@ -97,7 +91,6 @@ extension Kernel.Event.Actor {
     }
 
     internal func close(_ descriptor: consuming Kernel.Descriptor) {
-        deregister(Kernel.Event.ID.descriptor(descriptor))
         Sockets.Event.close(consume descriptor)
     }
 }
