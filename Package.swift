@@ -35,6 +35,7 @@ let package = Package(
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Thread", package: "thread"),
                 .product(name: "Span", package: "span"),
+                .product(name: "POSIX Kernel Poll", package: "posix"),
             ]
         ),
         .testTarget(

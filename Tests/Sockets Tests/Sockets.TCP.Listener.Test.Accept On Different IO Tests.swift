@@ -28,8 +28,8 @@ extension Sockets.TCP.Listener.Test.`Accept On Different IO` {
         }
 
         let listenerIO = IO<Sockets.Capabilities>.blocking(on: listenerExecutor)
-        let listener = try Sockets.TCP.Listener.blocking(
-            address: Kernel.Socket.Address.IPv4.loopback(port: 0),
+        let listener = try Sockets.TCP.Listener.bound(
+            to: Kernel.Socket.Address.IPv4.loopback(port: 0),
             io: listenerIO
         )
         let port = try await listener.port()
@@ -96,14 +96,13 @@ private func markedIO(
     marker: ReadMarker
 ) -> IO<Sockets.Capabilities> {
     let capabilities = Sockets.Capabilities(
-        prepare: inner.capabilities.prepare,
         read: { fd, buffer throws(Sockets.Error) -> Cardinal in
             await marker.hit()
             return try await inner.capabilities.read(fd, &buffer)
         },
         write: inner.capabilities.write,
         close: inner.capabilities.close,
-        ready: inner.capabilities.ready,
+        accept: inner.capabilities.accept,
         connect: inner.capabilities.connect,
         send: inner.capabilities.send,
         receive: inner.capabilities.receive

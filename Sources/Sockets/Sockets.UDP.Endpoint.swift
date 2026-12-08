@@ -27,7 +27,7 @@ extension Sockets.UDP.Endpoint {
         io: IO<Sockets.Capabilities>
     ) throws(Sockets.Error) -> Sockets.UDP.Endpoint {
         let fd = try createBind(address: address)
-        try io.prepare(fd)
+        try Sockets.Event.prepare(fd)
         return Sockets.UDP.Endpoint(descriptor: consume fd, io: io)
     }
 
@@ -36,7 +36,7 @@ extension Sockets.UDP.Endpoint {
         io: IO<Sockets.Capabilities>
     ) throws(Sockets.Error) -> Sockets.UDP.Endpoint {
         let fd = try createBind(address: address)
-        try io.prepare(fd)
+        try Sockets.Event.prepare(fd)
         return Sockets.UDP.Endpoint(descriptor: consume fd, io: io)
     }
 

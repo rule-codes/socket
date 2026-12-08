@@ -40,20 +40,10 @@ private func makeIPv6Server(
     _ strategy: Sockets.TCP.Listener.Test.Strategy
 ) async throws(Sockets.Error) -> (IO<Sockets.Capabilities>, Sockets.TCP.Listener) {
     let io = strategy.makeIO()
-    let listener: Sockets.TCP.Listener
-    switch strategy {
-    case .blocking:
-        listener = try Sockets.TCP.Listener.blocking(
-            address: Kernel.Socket.Address.IPv6.loopback(port: 0),
-            io: io
-        )
-
-    case .reactive:
-        listener = try Sockets.TCP.Listener.reactive(
-            address: Kernel.Socket.Address.IPv6.loopback(port: 0),
-            io: io
-        )
-    }
+    let listener = try Sockets.TCP.Listener.bound(
+        to: Kernel.Socket.Address.IPv6.loopback(port: 0),
+        io: io
+    )
     return (io, listener)
 }
 

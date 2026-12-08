@@ -50,8 +50,8 @@
             let listener: Sockets.TCP.Listener
             let port: UInt16
             do throws(Sockets.Error) {
-                listener = try Sockets.TCP.Listener.blocking(
-                    address: Kernel.Socket.Address.IPv4.loopback(port: 0),
+                listener = try Sockets.TCP.Listener.bound(
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: serverIO
                 )
                 port = try await listener.port()
@@ -89,8 +89,8 @@
             let listener: Sockets.TCP.Listener
             let port: UInt16
             do throws(Sockets.Error) {
-                listener = try Sockets.TCP.Listener.blocking(
-                    address: Kernel.Socket.Address.IPv6.loopback(port: 0),
+                listener = try Sockets.TCP.Listener.bound(
+                    to: Kernel.Socket.Address.IPv6.loopback(port: 0),
                     io: serverIO
                 )
                 port = try await listener.port()

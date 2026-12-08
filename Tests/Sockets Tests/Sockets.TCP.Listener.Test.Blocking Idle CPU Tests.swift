@@ -17,17 +17,16 @@
             let measurement = Measurement()
             let baseServerIO = IO<Sockets.Capabilities>.blocking()
             let listenerIO = measurement.wrap.listener(wrapping: baseServerIO)
-            let acceptedIO = measurement.wrap.accepted(wrapping: baseServerIO)
             let clientIO = IO<Sockets.Capabilities>.blocking()
-            let listener = try Sockets.TCP.Listener.blocking(
-                address: Kernel.Socket.Address.IPv4.loopback(port: 0),
+            let listener = try Sockets.TCP.Listener.bound(
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: listenerIO
             )
             let port = try await listener.port()
 
             try await withThrowingDiscardingTaskGroup { group in
                 group.addTask {
-                    let connection = try await listener.accept(io: acceptedIO)
+                    let connection = try await listener.accept(io: baseServerIO)
                     await connection.close()
                 }
                 group.addTask {
@@ -42,7 +41,7 @@
             let after = try #require(samples.after)
             #expect(
                 before.thread == after.thread,
-                "CPU samples must bracket accept(2) on one listener executor thread"
+                "CPU samples must bracket the accept on one listener executor thread"
             )
 
             let cpuDelta = after.instant.offset - before.instant.offset

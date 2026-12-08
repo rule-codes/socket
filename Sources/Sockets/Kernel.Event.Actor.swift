@@ -34,11 +34,17 @@ extension Kernel.Event.Actor {
         }
     }
 
-    internal func ready(
-        from descriptor: borrowing Kernel.Descriptor,
-        interest: Kernel.Event.Interest
-    ) async throws(Kernel.Event.Failure) {
-        try await wait(on: descriptor, interest: interest)
+    internal func accept(
+        on descriptor: borrowing Kernel.Descriptor
+    ) async throws(Sockets.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result {
+        while true {
+            if let result = try Sockets.Event.accept(descriptor) { return result }
+            do throws(Kernel.Event.Failure) {
+                try await wait(on: descriptor, interest: .read)
+            } catch {
+                throw Sockets.Error(error)
+            }
+        }
     }
 
     internal func send(

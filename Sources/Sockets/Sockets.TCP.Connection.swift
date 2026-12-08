@@ -70,7 +70,7 @@ extension Sockets.TCP.Connection {
         } catch {
             throw Sockets.Error(error)
         }
-        try io.prepare(socket)
+        try Sockets.Event.prepare(socket)
         try await io.connect(socket, to: address.storage, length: Kernel.Socket.Address.IPv4.size)
         return Sockets.TCP.Connection(descriptor: consume socket, peer: address.storage, io: io)
     }
@@ -85,7 +85,7 @@ extension Sockets.TCP.Connection {
         } catch {
             throw Sockets.Error(error)
         }
-        try io.prepare(socket)
+        try Sockets.Event.prepare(socket)
         try await io.connect(socket, to: address.storage, length: Kernel.Socket.Address.IPv6.size)
         return Sockets.TCP.Connection(descriptor: consume socket, peer: address.storage, io: io)
     }

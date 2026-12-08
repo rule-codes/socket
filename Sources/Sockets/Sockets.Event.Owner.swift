@@ -5,7 +5,7 @@ internal import Synchronization
 extension Sockets.Event {
 
     internal final class Owner: Sendable {
-        private let actor: Kernel.Event.Actor
+        internal let actor: Kernel.Event.Actor
         private let running: Mutex<Bool>
 
         internal init(_ actor: Kernel.Event.Actor) {
@@ -16,10 +16,6 @@ extension Sockets.Event {
 }
 
 extension Sockets.Event.Owner {
-
-    internal var executor: UnownedSerialExecutor {
-        unsafe actor.unownedExecutor
-    }
 
     internal func snapshot() throws(Sockets.Error) -> Kernel.Event.Actor {
         try running.withLock { running throws(Sockets.Error) in

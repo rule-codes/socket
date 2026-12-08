@@ -5,8 +5,6 @@ extension Sockets {
 
     public struct Capabilities: Sendable {
 
-        public let prepare: @Sendable (borrowing Kernel.Descriptor) throws(Sockets.Error) -> Void
-
         public let read:
             @Sendable (
                 borrowing Kernel.Descriptor,
@@ -21,11 +19,10 @@ extension Sockets {
 
         public let close: @Sendable (consuming Kernel.Descriptor) async -> Void
 
-        public let ready:
+        public let accept:
             @Sendable (
-                borrowing Kernel.Descriptor,
-                Kernel.Event.Interest
-            ) async throws(Sockets.Error) -> Void
+                borrowing Kernel.Descriptor
+            ) async throws(Sockets.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result
 
         public let connect:
             @Sendable (
@@ -53,10 +50,6 @@ extension Sockets {
             )
 
         public init(
-            prepare:
-                @Sendable @escaping (
-                    borrowing Kernel.Descriptor
-                ) throws(Sockets.Error) -> Void,
             read:
                 @Sendable @escaping (
                     borrowing Kernel.Descriptor,
@@ -68,11 +61,10 @@ extension Sockets {
                     Span<Byte>
                 ) async throws(Sockets.Error) -> Cardinal,
             close: @Sendable @escaping (consuming Kernel.Descriptor) async -> Void,
-            ready:
+            accept:
                 @Sendable @escaping (
-                    borrowing Kernel.Descriptor,
-                    Kernel.Event.Interest
-                ) async throws(Sockets.Error) -> Void,
+                    borrowing Kernel.Descriptor
+                ) async throws(Sockets.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result,
             connect:
                 @Sendable @escaping (
                     borrowing Kernel.Descriptor,
@@ -96,11 +88,10 @@ extension Sockets {
                     length: Kernel.Socket.Address.Length
                 )
         ) {
-            self.prepare = prepare
             self.read = read
             self.write = write
             self.close = close
-            self.ready = ready
+            self.accept = accept
             self.connect = connect
             self.send = send
             self.receive = receive

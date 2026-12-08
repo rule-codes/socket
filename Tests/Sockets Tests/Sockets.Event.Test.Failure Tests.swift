@@ -18,8 +18,8 @@ extension Sockets.Event.Test {
 
         let port: UInt16
         do throws(Sockets.Error) {
-            let listener = try Sockets.TCP.Listener.reactive(
-                address: Kernel.Socket.Address.IPv4.loopback(port: 0),
+            let listener = try Sockets.TCP.Listener.bound(
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             port = try await listener.port()
@@ -38,7 +38,7 @@ extension Sockets.Event.Test {
             return
         }
         do throws(Sockets.Error) {
-            try io.prepare(descriptor)
+            try Sockets.Event.prepare(descriptor)
         } catch {
             Issue.record("Preparation failed: \(error)")
             await io.runner.shutdown()
@@ -57,8 +57,9 @@ extension Sockets.Event.Test {
             )
         } catch {
             #expect(error.code.isInProgress || error.code.isInterrupted)
-            do throws(Sockets.Error) {
-                try await io.ready(from: descriptor, interest: .write)
+            do throws(Kernel.Event.Failure) {
+                let actor = io.runner.actor as! Kernel.Event.Actor
+                try await actor.wait(on: descriptor, interest: .write)
             } catch {
                 Issue.record("Write-readiness completion failed: \(error)")
             }
@@ -108,8 +109,8 @@ extension Sockets.Event.Test {
         let listener: Sockets.TCP.Listener
         let port: UInt16
         do throws(Sockets.Error) {
-            listener = try Sockets.TCP.Listener.reactive(
-                address: Kernel.Socket.Address.IPv4.loopback(port: 0),
+            listener = try Sockets.TCP.Listener.bound(
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             port = try await listener.port()
@@ -184,8 +185,8 @@ extension Sockets.Event.Test {
         let listener: Sockets.TCP.Listener
         let port: UInt16
         do throws(Sockets.Error) {
-            listener = try Sockets.TCP.Listener.reactive(
-                address: Kernel.Socket.Address.IPv4.loopback(port: 0),
+            listener = try Sockets.TCP.Listener.bound(
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             port = try await listener.port()

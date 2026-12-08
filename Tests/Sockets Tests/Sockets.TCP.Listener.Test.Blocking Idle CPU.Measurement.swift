@@ -59,32 +59,15 @@
         func listener(wrapping inner: IO<Sockets.Capabilities>) -> IO<Sockets.Capabilities> {
             let measurement = measurement
             let capabilities = Sockets.Capabilities(
-                prepare: inner.capabilities.prepare,
                 read: inner.capabilities.read,
                 write: inner.capabilities.write,
                 close: inner.capabilities.close,
-                ready: { fd, interest throws(Sockets.Error) in
-                    try await inner.ready(from: fd, interest: interest)
+                accept: { fd throws(Sockets.Error) in
                     measurement.record.before()
-                },
-                connect: inner.capabilities.connect,
-                send: inner.capabilities.send,
-                receive: inner.capabilities.receive
-            )
-            return IO(capabilities: capabilities, runner: inner.runner)
-        }
-
-        func accepted(wrapping inner: IO<Sockets.Capabilities>) -> IO<Sockets.Capabilities> {
-            let measurement = measurement
-            let capabilities = Sockets.Capabilities(
-                prepare: { fd throws(Sockets.Error) in
+                    let result = try await inner.accept(on: fd)
                     measurement.record.after()
-                    try inner.prepare(fd)
+                    return result
                 },
-                read: inner.capabilities.read,
-                write: inner.capabilities.write,
-                close: inner.capabilities.close,
-                ready: inner.capabilities.ready,
                 connect: inner.capabilities.connect,
                 send: inner.capabilities.send,
                 receive: inner.capabilities.receive

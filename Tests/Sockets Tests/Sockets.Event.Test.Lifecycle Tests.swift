@@ -21,21 +21,12 @@ extension Sockets.Event.Test {
             Issue.record("Socket creation failed: \(error)")
             return
         }
-        do throws(Sockets.Error) {
-            try io.prepare(descriptor)
-        } catch {
-            Issue.record("Initial preparation failed: \(error)")
-            return
-        }
-
-        _ = unsafe io.runner.executor()
         await io.runner.shutdown()
         await io.runner.shutdown()
-        _ = unsafe io.runner.executor()
 
         do throws(Sockets.Error) {
-            try io.prepare(descriptor)
-            Issue.record("Owned IO must reject preparation after its lifecycle stops.")
+            _ = try await io.accept(on: descriptor)
+            Issue.record("Owned IO must reject new work after its lifecycle stops.")
         } catch {
             #expect(error == .ioShutdown)
         }
@@ -56,10 +47,10 @@ extension Sockets.Event.Test {
         #expect(weakActor != nil)
         await owner!.shutdown()
         await owner!.shutdown()
-        _ = unsafe owner!.executor
+        _ = owner!.actor
         #expect(
             weakActor != nil,
-            "Shutdown must retain the actor backing runner.executor for the owner lifetime."
+            "Shutdown must retain the actor backing the runner for the owner lifetime."
         )
 
         owner = nil
@@ -91,7 +82,7 @@ extension Sockets.Event.Test {
         } catch {
             #expect(error == .ioShutdown)
         }
-        _ = unsafe owner.executor
+        _ = owner.actor
     }
 
     @Test
@@ -114,9 +105,13 @@ extension Sockets.Event.Test {
 
         await io.runner.shutdown()
         do throws(Sockets.Error) {
-            try io.prepare(descriptor)
+            _ = try await io.accept(on: descriptor)
+            Issue.record("Accepting on a socket that does not listen must fail.")
         } catch {
-            Issue.record("Caller-owned runner shutdown must leave preparation usable: \(error)")
+            #expect(
+                error != .ioShutdown,
+                "Caller-owned runner shutdown must leave the capabilities usable."
+            )
         }
         await io.close(consume descriptor)
 
