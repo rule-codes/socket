@@ -3,7 +3,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "sockets",
+    name: "socket",
     platforms: [
         .macOS(.v27),
         .iOS(.v27),
@@ -12,11 +12,11 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Sockets", targets: ["Sockets"]),
-        .library(name: "Sockets IP Address", targets: ["Sockets IP Address"]),
+        .library(name: "Socket", targets: ["Socket"]),
+        .library(name: "Socket IP Address", targets: ["Socket IP Address"]),
     ],
     traits: [
-        .trait(name: "IPAddress", description: "Sockets IP Address: TCP connections and socket addresses from IP addresses")
+        .trait(name: "IPAddress", description: "Socket IP Address: TCP connections and socket addresses from IP addresses")
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/io-kernel", branch: "main"),
@@ -29,7 +29,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "Sockets",
+            name: "Socket",
             dependencies: [
                 .product(name: "IO Kernel", package: "io-kernel"),
                 .product(name: "Kernel", package: "kernel"),
@@ -39,9 +39,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "Sockets Tests",
+            name: "Socket Tests",
             dependencies: [
-                .target(name: "Sockets"),
+                .target(name: "Socket"),
                 .product(name: "IO Kernel", package: "io-kernel"),
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Span", package: "span"),
@@ -49,21 +49,21 @@ let package = Package(
                 .product(name: "Thread", package: "thread"),
                 .product(name: "POSIX Kernel Poll", package: "posix"),
             ],
-            path: "Tests/Sockets Tests"
+            path: "Tests/Socket Tests"
         ),
         .target(
-            name: "Sockets IP Address",
+            name: "Socket IP Address",
             dependencies: [
-                .target(name: "Sockets"),
+                .target(name: "Socket"),
                 .product(name: "IO Kernel", package: "io-kernel"),
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "IP Address", package: "ip-address"),
             ]
         ),
         .testTarget(
-            name: "Sockets IP Address Tests",
+            name: "Socket IP Address Tests",
             dependencies: [
-                .target(name: "Sockets IP Address"),
+                .target(name: "Socket IP Address"),
                 .product(name: "IO Kernel", package: "io-kernel"),
                 .product(name: "Kernel", package: "kernel"),
             ]
