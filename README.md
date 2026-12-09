@@ -1,6 +1,6 @@
 # socket
 
-Use this package when you want TCP or UDP over IPv4 or IPv6 from async Swift code without picking the waiting strategy at every call site. Build an `IO<Socket.Capabilities>` once, then open sockets on it: `Socket.TCP.Listener` to accept connections, `Socket.TCP.Connection.connect(to:io:)` to dial out, and `Socket.UDP.Endpoint` for datagrams. If you want readiness or completion I/O for descriptors that aren't sockets, use swift-io-kernel, which this package builds on.
+Use this package when you want TCP or UDP over IPv4 or IPv6 from async Swift code without picking the waiting strategy at every call site. Build an `IO<Socket.Capabilities>` once, then open sockets on it: `Socket.TCP.Listener` to accept connections, `Socket.TCP.Connection.connect(to:io:)` to dial out, and `Socket.UDP.Endpoint` for datagrams. If you want readiness or completion I/O for descriptors that aren't sockets, use io-kernel, which this package builds on.
 
 ## Laws
 
