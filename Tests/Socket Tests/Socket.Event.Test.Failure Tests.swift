@@ -58,7 +58,11 @@ extension Socket.Event.Test {
         } catch {
             #expect(error.code.isInProgress || error.code.isInterrupted)
             do throws(Kernel.Event.Failure) {
-                let actor = io.runner.actor as! Kernel.Event.Actor
+                guard let actor = io.runner.actor as? Kernel.Event.Actor else {
+                    Issue.record("The events factory runs no event actor.")
+                    await io.runner.shutdown()
+                    return
+                }
                 try await actor.wait(on: descriptor, interest: .write)
             } catch {
                 Issue.record("Write-readiness completion failed: \(error)")

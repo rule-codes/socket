@@ -3,8 +3,6 @@ internal import POSIX_Kernel_Poll
 internal import Span
 internal import Thread
 
-// The blocking backend: every socket is non-blocking, and an operation that would block waits in poll on this
-// actor's own thread.
 extension Thread.Actor {
 
     internal func read(
@@ -79,7 +77,7 @@ extension Thread.Actor {
                     address: address,
                     addressLength: length
                 )
-            } catch where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
+            } catch  where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
                 try wait(on: descriptor, interest: .write)
             } catch {
                 throw Socket.Error(error)
@@ -97,7 +95,7 @@ extension Thread.Actor {
             do throws(Kernel.Socket.Error) {
                 let result = try POSIX.Kernel.Socket.Receive.from(descriptor, into: &output)
                 return (count: result.count, peer: result.address, length: result.addressLength)
-            } catch where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
+            } catch  where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
                 try wait(on: descriptor, interest: .read)
             } catch {
                 throw Socket.Error(error)

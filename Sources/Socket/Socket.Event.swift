@@ -17,7 +17,6 @@ extension Socket.Event {
         }
     }
 
-    /// Accepts one pending connection as a non-blocking descriptor; nil when none is pending.
     internal static func accept(
         _ listener: borrowing Kernel::Kernel.Descriptor
     ) throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result? {
