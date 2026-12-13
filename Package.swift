@@ -13,13 +13,18 @@ let package = Package(
     ],
     products: [
         .library(name: "Socket", targets: ["Socket"]),
+        .library(name: "Socket Blocking", targets: ["Socket Blocking"]),
+        .library(name: "Socket Event", targets: ["Socket Event"]),
         .library(name: "Socket IP Address", targets: ["Socket IP Address"]),
     ],
     traits: [
-        .trait(name: "IPAddress", description: "Socket IP Address: TCP connections and socket addresses from IP addresses")
+        .trait(name: "Blocking", description: "Socket Blocking: IO.blocking(), socket operations that wait in poll on a thread of Thread.Executor"),
+        .trait(name: "Event", description: "Socket Event: IO.events(), socket operations that wait for readiness on Kernel.Event.Actor (kqueue, epoll)"),
+        .trait(name: "IPAddress", description: "Socket IP Address: TCP connections and socket addresses from IP addresses"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
+        .package(url: "https://github.com/rule-codes/io", branch: "main"),
         .package(url: "https://github.com/rule-codes/thread", branch: "main", traits: ["Event"]),
         .package(url: "https://github.com/rule-codes/span", branch: "main", traits: ["Byte"]),
 
@@ -30,31 +35,73 @@ let package = Package(
         .target(
             name: "Socket",
             dependencies: [
-                .product(name: "Thread Event", package: "thread"),
+                .product(name: "IO", package: "io"),
                 .product(name: "Kernel", package: "kernel"),
-                .product(name: "Thread", package: "thread"),
                 .product(name: "Span", package: "span"),
+            ]
+        ),
+        .target(
+            name: "Socket Blocking",
+            dependencies: [
+                .target(name: "Socket"),
+                .product(name: "IO", package: "io"),
+                .product(name: "Kernel", package: "kernel"),
+                .product(name: "Span", package: "span"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "POSIX Kernel Poll", package: "posix"),
+            ]
+        ),
+        .target(
+            name: "Socket Event",
+            dependencies: [
+                .target(name: "Socket"),
+                .product(name: "IO", package: "io"),
+                .product(name: "Kernel", package: "kernel"),
+                .product(name: "Span", package: "span"),
+                .product(name: "Thread Event", package: "thread"),
             ]
         ),
         .testTarget(
             name: "Socket Tests",
             dependencies: [
                 .target(name: "Socket"),
-                .product(name: "Thread Event", package: "thread"),
+                .target(name: "Socket Blocking"),
+                .target(name: "Socket Event"),
+                .product(name: "IO", package: "io"),
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Span", package: "span"),
-
                 .product(name: "Thread", package: "thread"),
-                .product(name: "POSIX Kernel Poll", package: "posix"),
+                .product(name: "Thread Event", package: "thread"),
             ],
             path: "Tests/Socket Tests"
+        ),
+        .testTarget(
+            name: "Socket Blocking Tests",
+            dependencies: [
+                .target(name: "Socket"),
+                .target(name: "Socket Blocking"),
+                .product(name: "IO", package: "io"),
+                .product(name: "Kernel", package: "kernel"),
+                .product(name: "Span", package: "span"),
+                .product(name: "Thread", package: "thread"),
+            ]
+        ),
+        .testTarget(
+            name: "Socket Event Tests",
+            dependencies: [
+                .target(name: "Socket"),
+                .target(name: "Socket Event"),
+                .product(name: "IO", package: "io"),
+                .product(name: "Kernel", package: "kernel"),
+                .product(name: "Span", package: "span"),
+                .product(name: "Thread Event", package: "thread"),
+            ]
         ),
         .target(
             name: "Socket IP Address",
             dependencies: [
                 .target(name: "Socket"),
-                .product(name: "Thread Event", package: "thread"),
+                .product(name: "IO", package: "io"),
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "IP Address", package: "ip-address"),
             ]
@@ -63,7 +110,7 @@ let package = Package(
             name: "Socket IP Address Tests",
             dependencies: [
                 .target(name: "Socket IP Address"),
-                .product(name: "Thread Event", package: "thread"),
+                .target(name: "Socket Blocking"),
                 .product(name: "Kernel", package: "kernel"),
             ]
         ),

@@ -1,13 +1,13 @@
-internal import Kernel
+package import Kernel
 
 extension Socket {
 
-    internal enum Event {}
+    package enum Event {}
 }
 
 extension Socket.Event {
 
-    internal static func prepare(
+    package static func prepare(
         _ descriptor: borrowing Kernel::Kernel.Descriptor
     ) throws(Socket.Error) {
         do throws(Kernel::Kernel.File.Control.Error) {
@@ -17,7 +17,7 @@ extension Socket.Event {
         }
     }
 
-    internal static func accept(
+    package static func accept(
         _ listener: borrowing Kernel::Kernel.Descriptor
     ) throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result? {
         let result: ISO.`9945`.Kernel.Socket.Accept.Result
@@ -31,7 +31,7 @@ extension Socket.Event {
         return consume result
     }
 
-    internal static func close(_ descriptor: consuming Kernel::Kernel.Descriptor) {
+    package static func close(_ descriptor: consuming Kernel::Kernel.Descriptor) {
         do throws(Kernel::Kernel.Close.Error) {
             try Kernel::Kernel.Close.close(consume descriptor)
         } catch {}

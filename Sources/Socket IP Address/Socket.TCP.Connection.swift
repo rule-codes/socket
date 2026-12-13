@@ -1,5 +1,5 @@
 #if IPAddress
-    public import Thread_Event
+    public import IO
     public import IP_Address
     import Kernel
     public import Socket

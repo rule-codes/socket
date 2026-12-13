@@ -1,4 +1,4 @@
-#if IPAddress
+#if IPAddress && Blocking
     import Kernel
     import Socket_IP_Address
     import Testing

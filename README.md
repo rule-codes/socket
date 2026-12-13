@@ -5,6 +5,7 @@ Use this package when you want TCP or UDP over IPv4 or IPv6 from async Swift cod
 ## Laws
 
 - Every socket the package opens or accepts is non-blocking, so a descriptor works with any `IO`.
+- The product `Socket Blocking`, under the trait `Blocking`, gives `IO.blocking()` and `IO.blocking(on:)`. The product `Socket Event`, under the trait `Event`, gives `IO.events()` and `IO.events(on:)`. The product `Socket` holds the socket types and takes neither backend.
 - `IO.blocking()` runs every operation on one thread of a shared pool. `IO.blocking(on:)` uses the executor you give it. An operation that would block waits in `poll` on that thread, so a thread waiting in accept sleeps in the kernel instead of spinning.
 - With `IO.events()` and `IO.events(on:)`, an operation that would block waits for readiness on the event actor and then tries again. Readiness itself is the event actor's own `wait(on:interest:)`. A connect that is in progress waits until the socket is writable and then reports the socket's pending error, if any.
 - With an events `IO`, a cancelled task's read fails with `Socket.Error.cancelled`. A socket is registered with the event actor only while an operation waits on it, so closing it afterwards still delivers end of file to the peer. The package adds no timeouts. A deadline is a task that cancels the operation.

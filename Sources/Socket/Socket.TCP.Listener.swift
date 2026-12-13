@@ -1,5 +1,5 @@
+public import IO
 public import Kernel
-public import Thread_Event
 
 extension Socket.TCP {
 

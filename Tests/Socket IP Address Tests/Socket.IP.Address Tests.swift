@@ -1,5 +1,6 @@
-#if IPAddress
-    import Thread_Event
+#if IPAddress && Blocking
+    import Socket_Blocking
+    import IO
     import Kernel
     import Socket_IP_Address
     import Testing
