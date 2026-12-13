@@ -1,7 +1,7 @@
-public import IO_Kernel
 public import Kernel
 public import Span
 public import Thread
+public import Thread_Event
 
 extension IO where Capabilities == Socket.Capabilities {
 

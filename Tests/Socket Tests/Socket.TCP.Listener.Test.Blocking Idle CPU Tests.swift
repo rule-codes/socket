@@ -2,7 +2,7 @@
 
     import Testing
     import Kernel
-    import IO_Kernel
+    import Thread_Event
     import Socket
 
     extension Socket.TCP.Listener.Test {

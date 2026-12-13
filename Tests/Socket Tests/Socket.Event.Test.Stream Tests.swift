@@ -1,7 +1,7 @@
-import IO_Kernel
 import Kernel
 import Span
 import Testing
+import Thread_Event
 
 @testable import Socket
 

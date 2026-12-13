@@ -1,6 +1,6 @@
 #if os(macOS)
 
-    import IO_Kernel
+    import Thread_Event
     import Kernel
     import Socket
     import Synchronization

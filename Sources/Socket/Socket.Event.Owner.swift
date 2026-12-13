@@ -1,6 +1,6 @@
-internal import IO_Kernel
 internal import Kernel
 internal import Synchronization
+internal import Thread_Event
 
 extension Socket.Event {
 

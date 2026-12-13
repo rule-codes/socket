@@ -1,7 +1,7 @@
-import IO_Kernel
 import Kernel
 import Socket
 import Span
+import Thread_Event
 
 extension Socket.TCP.Connection {
 

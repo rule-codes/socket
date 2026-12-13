@@ -1,6 +1,6 @@
-public import IO_Kernel
 public import Kernel
 public import Span
+public import Thread_Event
 
 extension Socket.UDP {
 

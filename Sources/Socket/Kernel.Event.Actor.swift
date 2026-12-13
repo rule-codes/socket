@@ -1,6 +1,6 @@
-internal import IO_Kernel
 internal import Kernel
 internal import Span
+internal import Thread_Event
 
 extension Kernel.Event.Actor {
 

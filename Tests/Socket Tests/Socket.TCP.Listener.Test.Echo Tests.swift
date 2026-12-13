@@ -1,8 +1,8 @@
-import IO_Kernel
 import Kernel
 import Socket
 import Span
 import Testing
+import Thread_Event
 
 extension Socket.TCP.Listener.Test {
     @Suite
