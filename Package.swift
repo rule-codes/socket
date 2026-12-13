@@ -18,7 +18,7 @@ let package = Package(
         .library(name: "Socket IP Address", targets: ["Socket IP Address"]),
     ],
     traits: [
-        .trait(name: "Blocking", description: "Socket Blocking: IO.blocking(), socket operations that wait in poll on a thread of Thread.Executor"),
+        .trait(name: "Blocking", description: "Socket Blocking: IO.blocking(), socket operations that wait on a thread of Thread.Executor, ended by cancellation or a deadline"),
         .trait(name: "Event", description: "Socket Event: IO.events(), socket operations that wait for readiness on Kernel.Event.Actor (kqueue, epoll)"),
         .trait(name: "IPAddress", description: "Socket IP Address: TCP connections and socket addresses from IP addresses"),
     ],
@@ -28,7 +28,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/thread", branch: "main", traits: ["Event"]),
         .package(url: "https://github.com/rule-codes/span", branch: "main", traits: ["Byte"]),
 
-        .package(url: "https://github.com/rule-codes/posix", branch: "main"),
         .package(url: "https://github.com/rule-codes/ip-address", branch: "main"),
     ],
     targets: [
@@ -48,7 +47,6 @@ let package = Package(
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Span", package: "span"),
                 .product(name: "Thread", package: "thread"),
-                .product(name: "POSIX Kernel Poll", package: "posix"),
             ]
         ),
         .target(
