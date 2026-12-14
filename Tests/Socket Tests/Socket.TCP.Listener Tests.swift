@@ -9,7 +9,7 @@
 
     extension Socket.TCP.Listener {
 
-        @Suite(.serialized)
+        @Suite(.serialized, .timeLimit(.minutes(1)))
         enum Test {}
     }
 
@@ -25,7 +25,7 @@
 
         func makeIO() -> IO<Socket.Capabilities> {
             switch self {
-            case .blocking: return .blocking(on: Thread.Executor(mode: .serial))
+            case .blocking: return .blocking(on: Thread.Executor(mode: .serial), timeout: .seconds(10))
             case .events: return .events(on: Self.loop)
             }
         }

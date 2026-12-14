@@ -70,6 +70,58 @@
             #expect(elapsed < .seconds(1), "The read ends at the cancellation, not later.")
         }
 
+        static func read(
+            _ client: borrowing POSIX.Kernel.Descriptor,
+            io: IO<Socket.Capabilities>
+        ) async -> Socket.Error? {
+            let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: 16, alignment: 1)
+            defer { unsafe buffer.deallocate() }
+            do throws(Socket.Error) {
+                _ = unsafe try await io.read(from: client, into: buffer)
+                return nil
+            } catch {
+                return error
+            }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a deadline ends a read on a blocking descriptor with timeout`() async throws {
+            let executor = Thread.Executor(mode: .serial)
+            defer { executor.shutdown() }
+            let io = IO<Socket.Capabilities>.blocking(on: executor, timeout: .milliseconds(100))
+
+            let (error, elapsed) = try await Self.connected(io: io) { _, client in
+                let clock = ContinuousClock()
+                let start = clock.now
+                let error = await Self.read(client, io: io)
+                return (error, start.duration(to: clock.now))
+            }
+
+            #expect(error == .timeout, "A read of a descriptor in blocking mode ends at its deadline.")
+            #expect(elapsed < .seconds(1), "The read ends at its deadline, not later.")
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `cancelling the task ends a read on a blocking descriptor with cancelled`() async throws {
+            let executor = Thread.Executor(mode: .serial)
+            defer { executor.shutdown() }
+            let io = IO<Socket.Capabilities>.blocking(on: executor)
+            let (ready, readiness) = AsyncStream<Void>.makeStream()
+
+            let reading = Task { () async throws -> Socket.Error? in
+                try await Self.connected(io: io) { _, client in
+                    readiness.yield()
+                    return await Self.read(client, io: io)
+                }
+            }
+            for await _ in ready { break }
+            try await Task.sleep(for: .milliseconds(100))
+            reading.cancel()
+            let error = try await reading.value
+
+            #expect(error == .cancelled, "A read of a descriptor in blocking mode ends at the cancellation.")
+        }
+
         @Test
         func `a deadline ends a blocked read with timeout`() async throws {
             let executor = Thread.Executor(mode: .serial)

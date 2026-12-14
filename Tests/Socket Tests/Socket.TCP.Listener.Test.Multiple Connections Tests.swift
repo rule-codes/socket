@@ -34,17 +34,17 @@
             async let server2: [UInt8] = serverSideEcho(listener: listener)
 
             async let client0: [UInt8] = clientSideRoundTrip(
-                io: IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial)),
+                io: IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial), timeout: .seconds(10)),
                 port: port,
                 payload: payloads[0]
             )
             async let client1: [UInt8] = clientSideRoundTrip(
-                io: IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial)),
+                io: IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial), timeout: .seconds(10)),
                 port: port,
                 payload: payloads[1]
             )
             async let client2: [UInt8] = clientSideRoundTrip(
-                io: IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial)),
+                io: IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial), timeout: .seconds(10)),
                 port: port,
                 payload: payloads[2]
             )

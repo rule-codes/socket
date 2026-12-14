@@ -5,7 +5,7 @@
 
     extension Socket.TCP.Listener {
 
-        @Suite(.serialized)
+        @Suite(.serialized, .timeLimit(.minutes(1)))
         enum Test {}
     }
 

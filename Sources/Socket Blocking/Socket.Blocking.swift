@@ -34,10 +34,11 @@
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) -> Cardinal {
             while true {
+                try await wait(on: descriptor, interest: .read, until: deadline)
                 do throws(POSIX.Kernel.IO.Read.Error) {
                     return try POSIX.Kernel.IO.Read.read(descriptor, into: &output)
                 } catch .blocking(.wouldBlock) {
-                    try await wait(on: descriptor, interest: .read, until: deadline)
+                    continue
                 } catch {
                     throw Socket.Error(error)
                 }
@@ -50,10 +51,11 @@
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) -> Cardinal {
             while true {
+                try await wait(on: descriptor, interest: .write, until: deadline)
                 do throws(POSIX.Kernel.IO.Write.Error) {
                     return try POSIX.Kernel.IO.Write.write(descriptor, from: bytes)
                 } catch .blocking(.wouldBlock) {
-                    try await wait(on: descriptor, interest: .write, until: deadline)
+                    continue
                 } catch {
                     throw Socket.Error(error)
                 }
@@ -69,8 +71,8 @@
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result {
             while true {
-                if let result = try Socket.Event.accept(descriptor) { return result }
                 try await wait(on: descriptor, interest: .read, until: deadline)
+                if let result = try Socket.Event.accept(descriptor) { return result }
             }
         }
 
@@ -98,6 +100,7 @@
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) -> Cardinal {
             while true {
+                try await wait(on: descriptor, interest: .write, until: deadline)
                 do throws(POSIX.Kernel.Socket.Error) {
                     return try POSIX.Kernel.Socket.Send.to(
                         descriptor,
@@ -106,7 +109,7 @@
                         addressLength: length
                     )
                 } catch  where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
-                    try await wait(on: descriptor, interest: .write, until: deadline)
+                    continue
                 } catch {
                     throw Socket.Error(error)
                 }
@@ -121,11 +124,12 @@
             count: Cardinal, peer: POSIX.Kernel.Socket.Address.Storage, length: POSIX.Kernel.Socket.Address.Length
         ) {
             while true {
+                try await wait(on: descriptor, interest: .read, until: deadline)
                 do throws(POSIX.Kernel.Socket.Error) {
                     let result = try POSIX.Kernel.Socket.Receive.from(descriptor, into: &output)
                     return (count: result.count, peer: result.address, length: result.addressLength)
                 } catch  where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
-                    try await wait(on: descriptor, interest: .read, until: deadline)
+                    continue
                 } catch {
                     throw Socket.Error(error)
                 }
@@ -140,6 +144,10 @@
             interest: POSIX.Kernel.Event.Interest,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) {
+            assert(
+                executor.isIsolatingCurrentContext() != false,
+                "Socket.Blocking waits on a thread that is not its executor's: the wait would hold a thread of the cooperative pool"
+            )
             let wakeup = try channel()
             while true {
                 if Task.isCancelled { throw .cancelled }
