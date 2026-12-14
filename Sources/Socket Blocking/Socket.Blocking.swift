@@ -69,7 +69,7 @@
         internal func accept(
             on descriptor: borrowing POSIX.Kernel.Descriptor,
             until deadline: Clock.Continuous.Deadline?
-        ) async throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result {
+        ) async throws(Socket.Error) -> Socket.Accepted {
             while true {
                 try await wait(on: descriptor, interest: .read, until: deadline)
                 if let result = try Socket.Event.accept(descriptor) { return result }

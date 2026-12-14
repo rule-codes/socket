@@ -1,10 +1,10 @@
 #if Event
-    internal import Socket
-    internal import Thread_Event
+    package import Socket
+    package import Thread_Event
 
     extension Socket.Error {
 
-        internal init(_ failure: POSIX.Kernel.Event.Failure) {
+        package init(_ failure: POSIX.Kernel.Event.Failure) {
             switch failure {
             case .left(.cancelled):
                 self = .cancelled

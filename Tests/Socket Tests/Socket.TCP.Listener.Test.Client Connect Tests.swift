@@ -20,7 +20,7 @@
             strategy: Socket.TCP.Listener.Test.Strategy
         ) async throws {
             let (_, listener) = try await Socket.TCP.Listener.Test.Strategy.makeServer(strategy)
-            let clientIO = strategy.makeIO()
+            let clientIO = await strategy.makeIO()
             let port = try await listener.port()
 
             let payload: [UInt8] = [0xC0, 0xDE, 0xF0, 0x0D]

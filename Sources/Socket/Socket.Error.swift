@@ -20,6 +20,8 @@ extension Socket {
 
         case timeout
 
+        case unsupported
+
         case platform(Error::Error.Code)
     }
 }

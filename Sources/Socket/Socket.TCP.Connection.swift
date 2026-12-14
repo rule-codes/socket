@@ -1,6 +1,7 @@
 public import IO
 public import Kernel
 public import Span
+public import Thread_Event
 
 extension Socket.TCP {
 
@@ -36,6 +37,10 @@ extension Socket.TCP.Connection {
         from bytes: Span<Byte>
     ) async throws(Socket.Error) -> Cardinal {
         try await io.write(to: handle, from: bytes)
+    }
+
+    public borrowing func receive() async throws(Socket.Error) -> POSIX.Kernel.Lease? {
+        try await io.lease(from: handle)
     }
 
     public consuming func close() async {

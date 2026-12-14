@@ -19,7 +19,7 @@ extension Socket.Event {
 
     package static func accept(
         _ listener: borrowing POSIX.Kernel.Descriptor
-    ) throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result? {
+    ) throws(Socket.Error) -> Socket.Accepted? {
         let result: ISO.`9945`.Kernel.Socket.Accept.Result
         do throws(POSIX.Kernel.Socket.Error) {
             result = try POSIX.Kernel.Socket.Accept.accept(listener)
@@ -28,7 +28,7 @@ extension Socket.Event {
             throw .platform(error.code)
         }
         try prepare(result.descriptor)
-        return consume result
+        return Socket.Accepted(consume result)
     }
 
     package static func close(_ descriptor: consuming POSIX.Kernel.Descriptor) {

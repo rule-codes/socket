@@ -1,5 +1,6 @@
 public import Kernel
 public import Span
+public import Thread_Event
 
 extension Socket {
 
@@ -27,7 +28,7 @@ extension Socket {
         public let accept:
             @Sendable (
                 borrowing Socket.Handle
-            ) async throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result
+            ) async throws(Socket.Error) -> Socket.Accepted
 
         public let connect:
             @Sendable (
@@ -54,6 +55,13 @@ extension Socket {
                 length: POSIX.Kernel.Socket.Address.Length
             )
 
+        public let lease:
+            (
+                @Sendable (
+                    borrowing Socket.Handle
+                ) async throws(Socket.Error) -> POSIX.Kernel.Lease?
+            )?
+
         public init(
             open:
                 @Sendable @escaping (
@@ -73,7 +81,7 @@ extension Socket {
             accept:
                 @Sendable @escaping (
                     borrowing Socket.Handle
-                ) async throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result,
+                ) async throws(Socket.Error) -> Socket.Accepted,
             connect:
                 @Sendable @escaping (
                     borrowing Socket.Handle,
@@ -95,7 +103,13 @@ extension Socket {
                     count: Cardinal,
                     peer: POSIX.Kernel.Socket.Address.Storage,
                     length: POSIX.Kernel.Socket.Address.Length
-                )
+                ),
+            lease:
+                (
+                    @Sendable (
+                        borrowing Socket.Handle
+                    ) async throws(Socket.Error) -> POSIX.Kernel.Lease?
+                )? = nil
         ) {
             self.open = open
             self.read = read
@@ -105,6 +119,7 @@ extension Socket {
             self.connect = connect
             self.send = send
             self.receive = receive
+            self.lease = lease
         }
     }
 }

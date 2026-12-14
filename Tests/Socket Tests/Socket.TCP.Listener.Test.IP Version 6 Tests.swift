@@ -20,7 +20,7 @@
             strategy: Socket.TCP.Listener.Test.Strategy
         ) async throws {
             let (_, listener) = try await makeIPv6Server(strategy)
-            let clientIO = strategy.makeIO()
+            let clientIO = await strategy.makeIO()
             let port = try await listener.port()
 
             let payload: [UInt8] = [0x01, 0x23, 0x45, 0x67, 0x89]
@@ -42,7 +42,7 @@
     private func makeIPv6Server(
         _ strategy: Socket.TCP.Listener.Test.Strategy
     ) async throws(Socket.Error) -> (IO<Socket.Capabilities>, Socket.TCP.Listener) {
-        let io = strategy.makeIO()
+        let io = await strategy.makeIO()
         let listener = try await Socket.TCP.Listener.bound(
             to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
             io: io

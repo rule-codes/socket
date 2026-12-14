@@ -1,6 +1,7 @@
 public import IO
 public import Kernel
 public import Span
+public import Thread_Event
 
 extension IO where Capabilities == Socket.Capabilities {
 
@@ -35,7 +36,7 @@ extension IO where Capabilities == Socket.Capabilities {
     @inlinable
     public func accept(
         on handle: borrowing Socket.Handle
-    ) async throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result {
+    ) async throws(Socket.Error) -> Socket.Accepted {
         try await capabilities.accept(handle)
     }
 
@@ -66,5 +67,13 @@ extension IO where Capabilities == Socket.Capabilities {
         count: Cardinal, peer: POSIX.Kernel.Socket.Address.Storage, length: POSIX.Kernel.Socket.Address.Length
     ) {
         try await capabilities.receive(handle, &output)
+    }
+
+    @inlinable
+    public func lease(
+        from handle: borrowing Socket.Handle
+    ) async throws(Socket.Error) -> POSIX.Kernel.Lease? {
+        guard let lease = capabilities.lease else { throw .unsupported }
+        return try await lease(handle)
     }
 }

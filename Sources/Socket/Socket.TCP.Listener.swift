@@ -83,13 +83,20 @@ extension Socket.TCP.Listener {
     public func accept(
         io: IO<Socket.Capabilities>
     ) async throws(Socket.Error) -> Socket.TCP.Connection {
-        let result = try await _io.accept(on: _handle)
-        let peer = result.address
+        let accepted = try await _io.accept(on: _handle)
+        let peer = accepted.peer
         return Socket.TCP.Connection(
-            handle: try await io.open(consume result.descriptor),
+            handle: try await io.open(consume accepted.descriptor),
             peer: peer,
             io: io
         )
+    }
+}
+
+extension Socket.TCP.Listener {
+
+    nonisolated public var connections: Connections {
+        Connections(listener: self)
     }
 }
 

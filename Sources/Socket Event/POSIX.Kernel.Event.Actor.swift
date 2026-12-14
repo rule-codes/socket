@@ -78,7 +78,7 @@
 
         internal func accept(
             on handle: borrowing Socket.Handle
-        ) async throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result {
+        ) async throws(Socket.Error) -> Socket.Accepted {
             while true {
                 if let result = try Socket.Event.accept(handle.descriptor) { return result }
                 do throws(POSIX.Kernel.Event.Failure) {
