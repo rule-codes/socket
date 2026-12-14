@@ -44,7 +44,7 @@
     ) async throws(Socket.Error) -> (IO<Socket.Capabilities>, Socket.TCP.Listener) {
         let io = strategy.makeIO()
         let listener = try Socket.TCP.Listener.bound(
-            to: Kernel.Socket.Address.IPv6.loopback(port: 0),
+            to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
             io: io
         )
         return (io, listener)
@@ -83,7 +83,7 @@
         payload: [UInt8]
     ) async throws(Socket.Error) -> [UInt8] {
         let connection = try await Socket.TCP.Connection.connect(
-            to: Kernel.Socket.Address.IPv6.loopback(port: port),
+            to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: port),
             io: io
         )
 

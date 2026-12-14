@@ -48,10 +48,10 @@
                 }
 
                 group.addTask {
-                    let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+                    let socket = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
                     try POSIX.Kernel.Socket.Connect.connect(
                         socket,
-                        address: Kernel.Socket.Address.IPv4.loopback(port: port)
+                        address: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
                     )
                     let descriptor = consume socket
 
@@ -66,7 +66,7 @@
                         from: UnsafeRawBufferPointer(wbuf)
                     )
 
-                    try Kernel.Socket.Shutdown.shutdown(descriptor, how: .write)
+                    try POSIX.Kernel.Socket.Shutdown.shutdown(descriptor, how: .write)
 
                     let rbuf = UnsafeMutableRawBufferPointer.allocate(byteCount: 1024, alignment: 1)
                     defer { unsafe rbuf.deallocate() }

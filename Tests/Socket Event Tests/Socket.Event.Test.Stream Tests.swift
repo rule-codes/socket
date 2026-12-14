@@ -11,7 +11,7 @@
         @Test
         func `IPv4 event connect preserves partial write counts and all bytes through EOF`() async {
             let io: IO<Socket.Capabilities>
-            do throws(Kernel.Event.Failure) {
+            do throws(POSIX.Kernel.Event.Failure) {
                 io = try .events()
             } catch {
                 Issue.record("Owned events factory unavailable: \(error)")
@@ -22,7 +22,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try Socket.TCP.Listener.bound(
-                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -71,10 +71,10 @@
                 group.addTask {
                     do throws(Socket.Error) {
                         let connection = try await Socket.TCP.Connection.connect(
-                            to: Kernel.Socket.Address.IPv4.loopback(port: port),
+                            to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
                             io: io
                         )
-                        do throws(Kernel.Socket.Error) {
+                        do throws(POSIX.Kernel.Socket.Error) {
                             try ISO.`9945`.Kernel.Socket.Option.set(
                                 connection.descriptor,
                                 level: .socket,
@@ -142,7 +142,7 @@
         @Test
         func `IPv6 event connect reads writes and observes peer EOF`() async {
             let io: IO<Socket.Capabilities>
-            do throws(Kernel.Event.Failure) {
+            do throws(POSIX.Kernel.Event.Failure) {
                 io = try .events()
             } catch {
                 Issue.record("Owned events factory unavailable: \(error)")
@@ -153,7 +153,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try Socket.TCP.Listener.bound(
-                    to: Kernel.Socket.Address.IPv6.loopback(port: 0),
+                    to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -199,7 +199,7 @@
                 group.addTask {
                     do throws(Socket.Error) {
                         let connection = try await Socket.TCP.Connection.connect(
-                            to: Kernel.Socket.Address.IPv6.loopback(port: port),
+                            to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: port),
                             io: io
                         )
                         let write = UnsafeMutableRawBufferPointer.allocate(

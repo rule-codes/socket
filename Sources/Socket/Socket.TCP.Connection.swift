@@ -6,15 +6,15 @@ extension Socket.TCP {
 
     public struct Connection: ~Copyable, Sendable {
 
-        public let descriptor: Kernel.Descriptor
+        public let descriptor: POSIX.Kernel.Descriptor
 
-        public let peer: Kernel.Socket.Address.Storage
+        public let peer: POSIX.Kernel.Socket.Address.Storage
 
         public let io: IO<Socket.Capabilities>
 
         internal init(
-            descriptor: consuming Kernel.Descriptor,
-            peer: Kernel.Socket.Address.Storage,
+            descriptor: consuming POSIX.Kernel.Descriptor,
+            peer: POSIX.Kernel.Socket.Address.Storage,
             io: IO<Socket.Capabilities>
         ) {
             self.descriptor = descriptor
@@ -46,10 +46,10 @@ extension Socket.TCP.Connection {
 extension Socket.TCP.Connection {
 
     public borrowing func shutdown(
-        how: Kernel.Socket.Shutdown.How
+        how: POSIX.Kernel.Socket.Shutdown.How
     ) throws(Socket.Error) {
-        do throws(Kernel.Socket.Shutdown.Error) {
-            try Kernel.Socket.Shutdown.shutdown(descriptor, how: how)
+        do throws(POSIX.Kernel.Socket.Shutdown.Error) {
+            try POSIX.Kernel.Socket.Shutdown.shutdown(descriptor, how: how)
         } catch {
             switch error {
             case .platform(let err): throw .platform(err.code)
@@ -61,32 +61,32 @@ extension Socket.TCP.Connection {
 extension Socket.TCP.Connection {
 
     public static func connect(
-        to address: Kernel.Socket.Address.IPv4,
+        to address: POSIX.Kernel.Socket.Address.IPv4,
         io: IO<Socket.Capabilities>
     ) async throws(Socket.Error) -> sending Socket.TCP.Connection {
-        let socket: Kernel.Descriptor
-        do throws(Kernel.Socket.Error) {
-            socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+        let socket: POSIX.Kernel.Descriptor
+        do throws(POSIX.Kernel.Socket.Error) {
+            socket = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
         } catch {
             throw Socket.Error(error)
         }
         try Socket.Event.prepare(socket)
-        try await io.connect(socket, to: address.storage, length: Kernel.Socket.Address.IPv4.size)
+        try await io.connect(socket, to: address.storage, length: POSIX.Kernel.Socket.Address.IPv4.size)
         return Socket.TCP.Connection(descriptor: consume socket, peer: address.storage, io: io)
     }
 
     public static func connect(
-        to address: Kernel.Socket.Address.IPv6,
+        to address: POSIX.Kernel.Socket.Address.IPv6,
         io: IO<Socket.Capabilities>
     ) async throws(Socket.Error) -> sending Socket.TCP.Connection {
-        let socket: Kernel.Descriptor
-        do throws(Kernel.Socket.Error) {
-            socket = try Kernel.Socket.Create.create(domain: .inet6, kind: .stream)
+        let socket: POSIX.Kernel.Descriptor
+        do throws(POSIX.Kernel.Socket.Error) {
+            socket = try POSIX.Kernel.Socket.Create.create(domain: .inet6, kind: .stream)
         } catch {
             throw Socket.Error(error)
         }
         try Socket.Event.prepare(socket)
-        try await io.connect(socket, to: address.storage, length: Kernel.Socket.Address.IPv6.size)
+        try await io.connect(socket, to: address.storage, length: POSIX.Kernel.Socket.Address.IPv6.size)
         return Socket.TCP.Connection(descriptor: consume socket, peer: address.storage, io: io)
     }
 }
@@ -94,14 +94,14 @@ extension Socket.TCP.Connection {
 extension Socket.TCP.Connection {
 
     package static func connect(
-        _ descriptor: borrowing Kernel.Descriptor,
-        to address: Kernel.Socket.Address.Storage,
-        length: Kernel.Socket.Address.Length,
-        ready: (borrowing Kernel.Descriptor, Kernel.Event.Interest) async throws(Socket.Error) ->
+        _ descriptor: borrowing POSIX.Kernel.Descriptor,
+        to address: POSIX.Kernel.Socket.Address.Storage,
+        length: POSIX.Kernel.Socket.Address.Length,
+        ready: (borrowing POSIX.Kernel.Descriptor, POSIX.Kernel.Event.Interest) async throws(Socket.Error) ->
             Void
     ) async throws(Socket.Error) {
 
-        do throws(Kernel.Socket.Error) {
+        do throws(POSIX.Kernel.Socket.Error) {
             try ISO.`9945`.Kernel.Socket.Connect.connect(descriptor, address: address, length: length)
             return
         } catch {
@@ -114,7 +114,7 @@ extension Socket.TCP.Connection {
         try await ready(descriptor, .write)
 
         let pending: Error::Error.Code
-        do throws(Kernel.Socket.Error) {
+        do throws(POSIX.Kernel.Socket.Error) {
             pending = try ISO.`9945`.Kernel.Socket.getError(descriptor)
         } catch {
             throw Socket.Error(error)

@@ -4,7 +4,7 @@
 
     extension Socket.Error {
 
-        internal init(_ failure: Kernel.Event.Failure) {
+        internal init(_ failure: POSIX.Kernel.Event.Failure) {
             switch failure {
             case .left(.cancelled):
                 self = .cancelled

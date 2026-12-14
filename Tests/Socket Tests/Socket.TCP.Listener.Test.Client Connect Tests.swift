@@ -72,7 +72,7 @@
         payload: [UInt8]
     ) async throws(Socket.Error) -> [UInt8] {
         let connection = try await Socket.TCP.Connection.connect(
-            to: Kernel.Socket.Address.IPv4.loopback(port: port),
+            to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
             io: io
         )
 

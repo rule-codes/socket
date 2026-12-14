@@ -30,7 +30,7 @@
 
             let listenerIO = IO<Socket.Capabilities>.blocking(on: listenerExecutor)
             let listener = try Socket.TCP.Listener.bound(
-                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: listenerIO
             )
             let port = try await listener.port()
@@ -53,10 +53,10 @@
                 }
 
                 group.addTask {
-                    let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+                    let socket = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
                     try POSIX.Kernel.Socket.Connect.connect(
                         socket,
-                        address: Kernel.Socket.Address.IPv4.loopback(port: port)
+                        address: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
                     )
                     let descriptor = consume socket
                     let clientIO = IO<Socket.Capabilities>.blocking(on: clientExecutor)

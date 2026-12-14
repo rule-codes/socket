@@ -1,6 +1,6 @@
 internal import Kernel
 
-extension Kernel.Socket.Address.Storage {
+extension POSIX.Kernel.Socket.Address.Storage {
 
     internal var _port: UInt16 {
         precondition(

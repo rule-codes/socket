@@ -10,8 +10,8 @@
             final class Measurement: Sendable {
                 fileprivate let samples = Mutex<
                     (
-                        before: (instant: Clock.CPU.Thread.Instant, thread: Kernel.Thread.ID)?,
-                        after: (instant: Clock.CPU.Thread.Instant, thread: Kernel.Thread.ID)?
+                        before: (instant: Clock.CPU.Thread.Instant, thread: POSIX.Kernel.Thread.ID)?,
+                        after: (instant: Clock.CPU.Thread.Instant, thread: POSIX.Kernel.Thread.ID)?
                     )
                 >((nil, nil))
             }
@@ -24,8 +24,8 @@
             var wrap: Wrap { Wrap(measurement: self) }
 
             func snapshot() -> (
-                before: (instant: Clock.CPU.Thread.Instant, thread: Kernel.Thread.ID)?,
-                after: (instant: Clock.CPU.Thread.Instant, thread: Kernel.Thread.ID)?
+                before: (instant: Clock.CPU.Thread.Instant, thread: POSIX.Kernel.Thread.ID)?,
+                after: (instant: Clock.CPU.Thread.Instant, thread: POSIX.Kernel.Thread.ID)?
             ) {
                 samples.withLock { $0 }
             }
@@ -45,13 +45,13 @@
 
             func before() {
                 measurement.samples.withLock { samples in
-                    samples.before = (Clock.CPU.Thread.now(), Kernel.Thread.ID.current)
+                    samples.before = (Clock.CPU.Thread.now(), POSIX.Kernel.Thread.ID.current)
                 }
             }
 
             func after() {
                 measurement.samples.withLock { samples in
-                    samples.after = (Clock.CPU.Thread.now(), Kernel.Thread.ID.current)
+                    samples.after = (Clock.CPU.Thread.now(), POSIX.Kernel.Thread.ID.current)
                 }
             }
         }

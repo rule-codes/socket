@@ -7,10 +7,10 @@
     extension Socket.Event {
 
         internal final class Owner: Sendable {
-            internal let actor: Kernel.Event.Actor
+            internal let actor: POSIX.Kernel.Event.Actor
             private let running: Mutex<Bool>
 
-            internal init(_ actor: Kernel.Event.Actor) {
+            internal init(_ actor: POSIX.Kernel.Event.Actor) {
                 self.actor = actor
                 self.running = Mutex(true)
             }
@@ -19,14 +19,14 @@
 
     extension Socket.Event.Owner {
 
-        internal func snapshot() throws(Socket.Error) -> Kernel.Event.Actor {
+        internal func snapshot() throws(Socket.Error) -> POSIX.Kernel.Event.Actor {
             try running.withLock { running throws(Socket.Error) in
                 guard running else { throw .ioShutdown }
                 return actor
             }
         }
 
-        internal func optional() -> Kernel.Event.Actor? {
+        internal func optional() -> POSIX.Kernel.Event.Actor? {
             running.withLock { $0 ? actor : nil }
         }
 

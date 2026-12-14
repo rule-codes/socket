@@ -15,17 +15,17 @@
 
         static func connected<Result>(
             io: IO<Socket.Capabilities>,
-            _ body: (borrowing Socket.TCP.Connection, borrowing Kernel.Descriptor) async throws -> Result
+            _ body: (borrowing Socket.TCP.Connection, borrowing POSIX.Kernel.Descriptor) async throws -> Result
         ) async throws -> Result {
             let listener = try Socket.TCP.Listener.bound(
-                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let port = try await listener.port()
-            let client = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+            let client = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
             try POSIX.Kernel.Socket.Connect.connect(
                 client,
-                address: Kernel.Socket.Address.IPv4.loopback(port: port)
+                address: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
             )
             let server = try await listener.accept()
             let result = try await body(server, client)

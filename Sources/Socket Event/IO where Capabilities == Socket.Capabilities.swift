@@ -7,18 +7,18 @@
     extension IO where Capabilities == Socket.Capabilities {
 
         public static func events(
-            on actor: Kernel::Kernel.Event.Actor
+            on actor: POSIX.Kernel.Event.Actor
         ) -> IO<Socket.Capabilities> {
             let capabilities = Socket.Capabilities(
                 read: { descriptor, buffer throws(Socket.Error) -> Cardinal in
-                    do throws(Kernel::Kernel.Event.Failure) {
+                    do throws(POSIX.Kernel.Event.Failure) {
                         return try await actor.read(from: descriptor, into: &buffer)
                     } catch {
                         throw Socket.Error(error)
                     }
                 },
                 write: { descriptor, buffer throws(Socket.Error) -> Cardinal in
-                    do throws(Kernel::Kernel.Event.Failure) {
+                    do throws(POSIX.Kernel.Event.Failure) {
                         return try await actor.write(to: descriptor, from: buffer)
                     } catch {
                         throw Socket.Error(error)
@@ -36,7 +36,7 @@
                         to: address,
                         length: length,
                         ready: { descriptor, interest throws(Socket.Error) in
-                            do throws(Kernel::Kernel.Event.Failure) {
+                            do throws(POSIX.Kernel.Event.Failure) {
                                 try await actor.wait(on: descriptor, interest: interest)
                             } catch {
                                 throw Socket.Error(error)
@@ -45,7 +45,7 @@
                     )
                 },
                 send: { descriptor, buffer, address, length throws(Socket.Error) -> Cardinal in
-                    do throws(Kernel::Kernel.Event.Failure) {
+                    do throws(POSIX.Kernel.Event.Failure) {
                         return try await actor.send(
                             on: descriptor,
                             from: buffer,
@@ -57,7 +57,7 @@
                     }
                 },
                 receive: { descriptor, buffer throws(Socket.Error) in
-                    do throws(Kernel::Kernel.Event.Failure) {
+                    do throws(POSIX.Kernel.Event.Failure) {
                         return try await actor.receive(on: descriptor, into: &buffer)
                     } catch {
                         throw Socket.Error(error)
@@ -73,13 +73,13 @@
             return IO(capabilities: capabilities, runner: runner)
         }
 
-        public static func events() throws(Kernel::Kernel.Event.Failure) -> IO<Socket.Capabilities> {
-            let actor = try Kernel::Kernel.Event.Actor()
+        public static func events() throws(POSIX.Kernel.Event.Failure) -> IO<Socket.Capabilities> {
+            let actor = try POSIX.Kernel.Event.Actor()
             let owner = Socket.Event.Owner(actor)
             let capabilities = Socket.Capabilities(
                 read: { descriptor, buffer throws(Socket.Error) -> Cardinal in
                     let actor = try owner.snapshot()
-                    do throws(Kernel::Kernel.Event.Failure) {
+                    do throws(POSIX.Kernel.Event.Failure) {
                         return try await actor.read(from: descriptor, into: &buffer)
                     } catch {
                         throw Socket.Error(error)
@@ -87,7 +87,7 @@
                 },
                 write: { descriptor, buffer throws(Socket.Error) -> Cardinal in
                     let actor = try owner.snapshot()
-                    do throws(Kernel::Kernel.Event.Failure) {
+                    do throws(POSIX.Kernel.Event.Failure) {
                         return try await actor.write(to: descriptor, from: buffer)
                     } catch {
                         throw Socket.Error(error)
@@ -111,7 +111,7 @@
                         to: address,
                         length: length,
                         ready: { descriptor, interest throws(Socket.Error) in
-                            do throws(Kernel::Kernel.Event.Failure) {
+                            do throws(POSIX.Kernel.Event.Failure) {
                                 try await actor.wait(on: descriptor, interest: interest)
                             } catch {
                                 throw Socket.Error(error)
@@ -121,7 +121,7 @@
                 },
                 send: { descriptor, buffer, address, length throws(Socket.Error) -> Cardinal in
                     let actor = try owner.snapshot()
-                    do throws(Kernel::Kernel.Event.Failure) {
+                    do throws(POSIX.Kernel.Event.Failure) {
                         return try await actor.send(
                             on: descriptor,
                             from: buffer,
@@ -134,7 +134,7 @@
                 },
                 receive: { descriptor, buffer throws(Socket.Error) in
                     let actor = try owner.snapshot()
-                    do throws(Kernel::Kernel.Event.Failure) {
+                    do throws(POSIX.Kernel.Event.Failure) {
                         return try await actor.receive(on: descriptor, into: &buffer)
                     } catch {
                         throw Socket.Error(error)

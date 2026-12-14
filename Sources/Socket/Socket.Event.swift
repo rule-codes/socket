@@ -8,20 +8,20 @@ extension Socket {
 extension Socket.Event {
 
     package static func prepare(
-        _ descriptor: borrowing Kernel::Kernel.Descriptor
+        _ descriptor: borrowing POSIX.Kernel.Descriptor
     ) throws(Socket.Error) {
-        do throws(Kernel::Kernel.File.Control.Error) {
-            try Kernel::Kernel.File.Control.set(descriptor, blocking: .disabled)
+        do throws(POSIX.Kernel.File.Control.Error) {
+            try POSIX.Kernel.File.Control.set(descriptor, blocking: .disabled)
         } catch {
             throw Socket.Error(error)
         }
     }
 
     package static func accept(
-        _ listener: borrowing Kernel::Kernel.Descriptor
+        _ listener: borrowing POSIX.Kernel.Descriptor
     ) throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result? {
         let result: ISO.`9945`.Kernel.Socket.Accept.Result
-        do throws(Kernel::Kernel.Socket.Error) {
+        do throws(POSIX.Kernel.Socket.Error) {
             result = try POSIX.Kernel.Socket.Accept.accept(listener)
         } catch {
             if error.code == .EAGAIN || error.code == .EWOULDBLOCK { return nil }
@@ -31,9 +31,9 @@ extension Socket.Event {
         return consume result
     }
 
-    package static func close(_ descriptor: consuming Kernel::Kernel.Descriptor) {
-        do throws(Kernel::Kernel.Close.Error) {
-            try Kernel::Kernel.Close.close(consume descriptor)
+    package static func close(_ descriptor: consuming POSIX.Kernel.Descriptor) {
+        do throws(POSIX.Kernel.Close.Error) {
+            try POSIX.Kernel.Close.close(consume descriptor)
         } catch {}
     }
 }

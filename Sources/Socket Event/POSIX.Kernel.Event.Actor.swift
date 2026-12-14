@@ -4,15 +4,15 @@
     internal import Span
     internal import Thread_Event
 
-    extension Kernel.Event.Actor {
+    extension POSIX.Kernel.Event.Actor {
 
         internal func read(
-            from descriptor: borrowing Kernel.Descriptor,
+            from descriptor: borrowing POSIX.Kernel.Descriptor,
             into output: inout Span<Byte>.Output
-        ) async throws(Kernel.Event.Failure) -> Cardinal {
+        ) async throws(POSIX.Kernel.Event.Failure) -> Cardinal {
             while true {
-                do throws(Kernel.IO.Read.Error) {
-                    return try Kernel.IO.Read.read(descriptor, into: &output)
+                do throws(POSIX.Kernel.IO.Read.Error) {
+                    return try POSIX.Kernel.IO.Read.read(descriptor, into: &output)
                 } catch .blocking(.wouldBlock) {
                     try await wait(on: descriptor, interest: .read)
                 } catch {
@@ -22,12 +22,12 @@
         }
 
         internal func write(
-            to descriptor: borrowing Kernel.Descriptor,
+            to descriptor: borrowing POSIX.Kernel.Descriptor,
             from bytes: Span<Byte>
-        ) async throws(Kernel.Event.Failure) -> Cardinal {
+        ) async throws(POSIX.Kernel.Event.Failure) -> Cardinal {
             while true {
-                do throws(Kernel.IO.Write.Error) {
-                    return try Kernel.IO.Write.write(descriptor, from: bytes)
+                do throws(POSIX.Kernel.IO.Write.Error) {
+                    return try POSIX.Kernel.IO.Write.write(descriptor, from: bytes)
                 } catch .blocking(.wouldBlock) {
                     try await wait(on: descriptor, interest: .write)
                 } catch {
@@ -37,11 +37,11 @@
         }
 
         internal func accept(
-            on descriptor: borrowing Kernel.Descriptor
+            on descriptor: borrowing POSIX.Kernel.Descriptor
         ) async throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result {
             while true {
                 if let result = try Socket.Event.accept(descriptor) { return result }
-                do throws(Kernel.Event.Failure) {
+                do throws(POSIX.Kernel.Event.Failure) {
                     try await wait(on: descriptor, interest: .read)
                 } catch {
                     throw Socket.Error(error)
@@ -50,13 +50,13 @@
         }
 
         internal func send(
-            on descriptor: borrowing Kernel.Descriptor,
+            on descriptor: borrowing POSIX.Kernel.Descriptor,
             from bytes: Span<Byte>,
-            to address: Kernel.Socket.Address.Storage,
-            length: Kernel.Socket.Address.Length
-        ) async throws(Kernel.Event.Failure) -> Cardinal {
+            to address: POSIX.Kernel.Socket.Address.Storage,
+            length: POSIX.Kernel.Socket.Address.Length
+        ) async throws(POSIX.Kernel.Event.Failure) -> Cardinal {
             while true {
-                do throws(Kernel.Socket.Error) {
+                do throws(POSIX.Kernel.Socket.Error) {
                     return try POSIX.Kernel.Socket.Send.to(
                         descriptor,
                         from: bytes,
@@ -72,15 +72,15 @@
         }
 
         internal func receive(
-            on descriptor: borrowing Kernel.Descriptor,
+            on descriptor: borrowing POSIX.Kernel.Descriptor,
             into output: inout Span<Byte>.Output
-        ) async throws(Kernel.Event.Failure) -> (
+        ) async throws(POSIX.Kernel.Event.Failure) -> (
             count: Cardinal,
-            peer: Kernel.Socket.Address.Storage,
-            length: Kernel.Socket.Address.Length
+            peer: POSIX.Kernel.Socket.Address.Storage,
+            length: POSIX.Kernel.Socket.Address.Length
         ) {
             while true {
-                do throws(Kernel.Socket.Error) {
+                do throws(POSIX.Kernel.Socket.Error) {
                     let result = try POSIX.Kernel.Socket.Receive.from(
                         descriptor,
                         into: &output
@@ -98,7 +98,7 @@
             }
         }
 
-        internal func close(_ descriptor: consuming Kernel.Descriptor) {
+        internal func close(_ descriptor: consuming POSIX.Kernel.Descriptor) {
             Socket.Event.close(consume descriptor)
         }
     }

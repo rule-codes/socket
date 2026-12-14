@@ -10,15 +10,15 @@
         @Test
         func `owned shutdown is idempotent rejects new work and still closes descriptors`() async {
             let io: IO<Socket.Capabilities>
-            do throws(Kernel.Event.Failure) {
+            do throws(POSIX.Kernel.Event.Failure) {
                 io = try .events()
             } catch {
                 Issue.record("Owned events factory unavailable: \(error)")
                 return
             }
-            let descriptor: Kernel.Socket.Descriptor
-            do throws(Kernel.Socket.Error) {
-                descriptor = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+            let descriptor: POSIX.Kernel.Socket.Descriptor
+            do throws(POSIX.Kernel.Socket.Error) {
+                descriptor = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
             } catch {
                 Issue.record("Socket creation failed: \(error)")
                 return
@@ -38,10 +38,10 @@
 
         @Test
         func `owned shutdown stops loop but retains actor and executor until owner deinit`()
-            async throws(Kernel.Event.Failure)
+            async throws(POSIX.Kernel.Event.Failure)
         {
-            var actor: Kernel.Event.Actor? = try Kernel.Event.Actor()
-            weak var weakActor: Kernel.Event.Actor?
+            var actor: POSIX.Kernel.Event.Actor? = try POSIX.Kernel.Event.Actor()
+            weak var weakActor: POSIX.Kernel.Event.Actor?
             weakActor = actor
             var owner: Socket.Event.Owner? = Socket.Event.Owner(actor!)
             actor = nil
@@ -65,9 +65,9 @@
 
         @Test
         func `concurrent owned shutdown callers all join actor shutdown completion`()
-            async throws(Kernel.Event.Failure)
+            async throws(POSIX.Kernel.Event.Failure)
         {
-            let actor = try Kernel.Event.Actor()
+            let actor = try POSIX.Kernel.Event.Actor()
             let owner = Socket.Event.Owner(actor)
 
             await withTaskGroup(of: Void.self) { group in
@@ -89,17 +89,17 @@
 
         @Test
         func `caller owned runner shutdown leaves actor usable and caller controlled`() async {
-            let actor: Kernel.Event.Actor
-            do throws(Kernel.Event.Failure) {
-                actor = try Kernel.Event.Actor()
+            let actor: POSIX.Kernel.Event.Actor
+            do throws(POSIX.Kernel.Event.Failure) {
+                actor = try POSIX.Kernel.Event.Actor()
             } catch {
                 Issue.record("Caller-owned actor unavailable: \(error)")
                 return
             }
             let io = IO<Socket.Capabilities>.events(on: actor)
-            let descriptor: Kernel.Socket.Descriptor
-            do throws(Kernel.Socket.Error) {
-                descriptor = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+            let descriptor: POSIX.Kernel.Socket.Descriptor
+            do throws(POSIX.Kernel.Socket.Error) {
+                descriptor = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
             } catch {
                 Issue.record("Socket creation failed: \(error)")
                 return
