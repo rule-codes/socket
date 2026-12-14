@@ -14,7 +14,7 @@
 
     extension Socket.TCP.Listener.Test.`IP Version 6` {
         @Test(
-            arguments: Socket.TCP.Listener.Test.Strategy.allCases
+            arguments: Socket.TCP.Listener.Test.Strategy.available
         )
         func `single connection echoes payload round-trip over ::1 per IO strategy`(
             strategy: Socket.TCP.Listener.Test.Strategy

@@ -6,6 +6,9 @@
     #if Completion
         import Socket_Completion
     #endif
+    #if Completion && os(Linux)
+        import Linux_Kernel
+    #endif
     import Testing
     import Thread
     import Thread_Event
@@ -18,11 +21,23 @@
 
     extension Socket.TCP.Listener.Test {
 
-        enum Strategy: Sendable, CaseIterable {
+        enum Strategy: Sendable {
             case blocking
             case events
             #if Completion && os(Linux)
                 case completion
+            #endif
+        }
+    }
+
+    extension Socket.TCP.Listener.Test.Strategy {
+
+        static var available: [Self] {
+            #if Completion && os(Linux)
+                guard Linux.Kernel.IO.Uring.isSupported else { return [.blocking, .events] }
+                return [.blocking, .events, .completion]
+            #else
+                return [.blocking, .events]
             #endif
         }
     }

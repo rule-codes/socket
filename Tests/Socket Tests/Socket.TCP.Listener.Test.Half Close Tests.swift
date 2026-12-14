@@ -15,7 +15,7 @@
     extension Socket.TCP.Listener.Test.`Half Close` {
 
         @Test(
-            arguments: Socket.TCP.Listener.Test.Strategy.allCases
+            arguments: Socket.TCP.Listener.Test.Strategy.available
         )
         func `half-close echo: shutdown(.write) sends FIN, peer reads EOF per IO strategy`(
             strategy: Socket.TCP.Listener.Test.Strategy

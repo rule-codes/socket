@@ -85,6 +85,7 @@ let package = Package(
                 .product(name: "Thread", package: "thread"),
                 .product(name: "Thread Event", package: "thread"),
                 .product(name: "Thread Completion", package: "thread"),
+                .product(name: "Linux Kernel", package: "linux-kernel", condition: .when(platforms: [.linux])),
             ],
             path: "Tests/Socket Tests"
         ),

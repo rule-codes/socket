@@ -14,7 +14,7 @@
 
     extension Socket.TCP.Listener.Test.`Client Connect` {
         @Test(
-            arguments: Socket.TCP.Listener.Test.Strategy.allCases
+            arguments: Socket.TCP.Listener.Test.Strategy.available
         )
         func `connect() client echoes payload round-trip per IO strategy`(
             strategy: Socket.TCP.Listener.Test.Strategy

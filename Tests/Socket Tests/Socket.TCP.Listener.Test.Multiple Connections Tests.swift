@@ -15,7 +15,7 @@
 
     extension Socket.TCP.Listener.Test.`Multiple Connections` {
         @Test(
-            arguments: Socket.TCP.Listener.Test.Strategy.allCases
+            arguments: Socket.TCP.Listener.Test.Strategy.available
         )
         func `three concurrent connections echoed correctly round-trip per IO strategy`(
             strategy: Socket.TCP.Listener.Test.Strategy
