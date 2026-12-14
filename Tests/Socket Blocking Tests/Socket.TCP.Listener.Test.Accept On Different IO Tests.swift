@@ -29,7 +29,7 @@
             }
 
             let listenerIO = IO<Socket.Capabilities>.blocking(on: listenerExecutor)
-            let listener = try Socket.TCP.Listener.bound(
+            let listener = try await Socket.TCP.Listener.bound(
                 to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: listenerIO
             )
@@ -58,8 +58,8 @@
                         socket,
                         address: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
                     )
-                    let descriptor = consume socket
                     let clientIO = IO<Socket.Capabilities>.blocking(on: clientExecutor)
+                    let descriptor = try await clientIO.open(consume socket)
 
                     let writeBuffer = UnsafeMutableRawBufferPointer.allocate(
                         byteCount: payload.count,
@@ -97,9 +97,10 @@
         marker: ReadMarker
     ) -> IO<Socket.Capabilities> {
         let capabilities = Socket.Capabilities(
-            read: { fd, buffer throws(Socket.Error) -> Cardinal in
+            open: inner.capabilities.open,
+            read: { handle, buffer throws(Socket.Error) -> Cardinal in
                 await marker.hit()
-                return try await inner.capabilities.read(fd, &buffer)
+                return try await inner.capabilities.read(handle, &buffer)
             },
             write: inner.capabilities.write,
             close: inner.capabilities.close,

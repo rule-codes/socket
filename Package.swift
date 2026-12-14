@@ -37,6 +37,7 @@ let package = Package(
                 .product(name: "IO", package: "io"),
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Span", package: "span"),
+                .product(name: "Thread Event", package: "thread"),
             ]
         ),
         .target(

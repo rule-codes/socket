@@ -43,7 +43,7 @@
         _ strategy: Socket.TCP.Listener.Test.Strategy
     ) async throws(Socket.Error) -> (IO<Socket.Capabilities>, Socket.TCP.Listener) {
         let io = strategy.makeIO()
-        let listener = try Socket.TCP.Listener.bound(
+        let listener = try await Socket.TCP.Listener.bound(
             to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
             io: io
         )

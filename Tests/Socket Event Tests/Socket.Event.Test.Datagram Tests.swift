@@ -20,11 +20,11 @@
             }
 
             do throws(Socket.Error) {
-                let server = try Socket.UDP.Endpoint.bound(
+                let server = try await Socket.UDP.Endpoint.bound(
                     to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
-                let client = try Socket.UDP.Endpoint.bound(
+                let client = try await Socket.UDP.Endpoint.bound(
                     to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )

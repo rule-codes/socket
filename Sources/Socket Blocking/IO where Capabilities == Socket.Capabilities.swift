@@ -25,26 +25,35 @@
                 timeout.map { .after($0, from: Clock.Continuous.now) }
             }
             let capabilities = Socket.Capabilities(
-                read: { fd, buffer throws(Socket.Error) -> Cardinal in
-                    try await actor.read(from: fd, into: &buffer, until: deadline())
+                open: { descriptor throws(Socket.Error) -> Socket.Handle in
+                    Socket.Handle(descriptor: consume descriptor)
                 },
-                write: { fd, buffer throws(Socket.Error) -> Cardinal in
-                    try await actor.write(to: fd, from: buffer, until: deadline())
+                read: { handle, buffer throws(Socket.Error) -> Cardinal in
+                    try await actor.read(from: handle.descriptor, into: &buffer, until: deadline())
                 },
-                close: { fd in
-                    await actor.close(consume fd)
+                write: { handle, buffer throws(Socket.Error) -> Cardinal in
+                    try await actor.write(to: handle.descriptor, from: buffer, until: deadline())
                 },
-                accept: { fd throws(Socket.Error) in
-                    try await actor.accept(on: fd, until: deadline())
+                close: { handle in
+                    await actor.close(consume handle)
                 },
-                connect: { fd, address, length throws(Socket.Error) in
-                    try await actor.connect(fd, to: address, length: length, until: deadline())
+                accept: { handle throws(Socket.Error) in
+                    try await actor.accept(on: handle.descriptor, until: deadline())
                 },
-                send: { fd, buffer, address, length throws(Socket.Error) -> Cardinal in
-                    try await actor.send(on: fd, from: buffer, to: address, length: length, until: deadline())
+                connect: { handle, address, length throws(Socket.Error) in
+                    try await actor.connect(handle, to: address, length: length, until: deadline())
                 },
-                receive: { fd, buffer throws(Socket.Error) in
-                    try await actor.receive(on: fd, into: &buffer, until: deadline())
+                send: { handle, buffer, address, length throws(Socket.Error) -> Cardinal in
+                    try await actor.send(
+                        on: handle.descriptor,
+                        from: buffer,
+                        to: address,
+                        length: length,
+                        until: deadline()
+                    )
+                },
+                receive: { handle, buffer throws(Socket.Error) in
+                    try await actor.receive(on: handle.descriptor, into: &buffer, until: deadline())
                 }
             )
             let runner = Self.Runner(

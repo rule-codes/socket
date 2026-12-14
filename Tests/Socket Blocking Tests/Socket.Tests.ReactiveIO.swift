@@ -64,21 +64,21 @@
     extension IO where Capabilities == Socket.Capabilities {
 
         func read(
-            from fd: borrowing POSIX.Kernel.Descriptor,
+            from handle: borrowing Socket.Handle,
             into buffer: UnsafeMutableRawBufferPointer
         ) async throws(Socket.Error) -> Int {
             var output = unsafe Span<Byte>.Output(
                 buffer: buffer.assumingMemoryBound(to: Byte.self),
                 initializedCount: 0
             )
-            return try await Int(bitPattern: read(from: fd, into: &output))
+            return try await Int(bitPattern: read(from: handle, into: &output))
         }
 
         func write(
-            to fd: borrowing POSIX.Kernel.Descriptor,
+            to handle: borrowing Socket.Handle,
             from buffer: UnsafeRawBufferPointer
         ) async throws(Socket.Error) -> Int {
-            try await Int(bitPattern: write(to: fd, from: unsafe Span<Byte>(_unsafeBytes: buffer)))
+            try await Int(bitPattern: write(to: handle, from: unsafe Span<Byte>(_unsafeBytes: buffer)))
         }
     }
 #endif

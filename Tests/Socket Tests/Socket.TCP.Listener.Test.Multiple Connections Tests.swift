@@ -99,7 +99,7 @@
         port: UInt16,
         payload: [UInt8]
     ) async throws(Socket.Error) -> [UInt8] {
-        let descriptor = try Socket.TCP.Listener.Test.client(port: port)
+        let descriptor = try await io.open(Socket.TCP.Listener.Test.client(port: port))
 
         let writePtr = UnsafeMutableRawBufferPointer.allocate(
             byteCount: payload.count,

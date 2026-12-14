@@ -5,12 +5,12 @@ extension Socket.TCP {
 
     public actor Listener {
 
-        internal let _fd: POSIX.Kernel.Descriptor
+        internal let _handle: Socket.Handle
 
         internal let _io: IO<Socket.Capabilities>
 
-        internal init(fd: consuming POSIX.Kernel.Descriptor, io: IO<Socket.Capabilities>) {
-            self._fd = fd
+        internal init(handle: consuming Socket.Handle, io: IO<Socket.Capabilities>) {
+            self._handle = handle
             self._io = io
         }
     }
@@ -29,20 +29,20 @@ extension Socket.TCP.Listener {
         to address: POSIX.Kernel.Socket.Address.IPv4,
         io: IO<Socket.Capabilities>,
         backlog: POSIX.Kernel.Socket.Backlog = .max
-    ) throws(Socket.Error) -> Socket.TCP.Listener {
+    ) async throws(Socket.Error) -> Socket.TCP.Listener {
         let fd = try createBindListen(address: address, backlog: backlog)
         try Socket.Event.prepare(fd)
-        return Socket.TCP.Listener(fd: consume fd, io: io)
+        return Socket.TCP.Listener(handle: try await io.open(consume fd), io: io)
     }
 
     public static func bound(
         to address: POSIX.Kernel.Socket.Address.IPv6,
         io: IO<Socket.Capabilities>,
         backlog: POSIX.Kernel.Socket.Backlog = .max
-    ) throws(Socket.Error) -> Socket.TCP.Listener {
+    ) async throws(Socket.Error) -> Socket.TCP.Listener {
         let fd = try createBindListen(address: address, backlog: backlog)
         try Socket.Event.prepare(fd)
-        return Socket.TCP.Listener(fd: consume fd, io: io)
+        return Socket.TCP.Listener(handle: try await io.open(consume fd), io: io)
     }
 
     private static func createBindListen(
@@ -83,10 +83,10 @@ extension Socket.TCP.Listener {
     public func accept(
         io: IO<Socket.Capabilities>
     ) async throws(Socket.Error) -> Socket.TCP.Connection {
-        let result = try await _io.accept(on: _fd)
+        let result = try await _io.accept(on: _handle)
         let peer = result.address
         return Socket.TCP.Connection(
-            descriptor: consume result.descriptor,
+            handle: try await io.open(consume result.descriptor),
             peer: peer,
             io: io
         )
@@ -98,7 +98,7 @@ extension Socket.TCP.Listener {
     public func port() throws(Socket.Error) -> UInt16 {
         let storage: POSIX.Kernel.Socket.Address.Storage
         do throws(POSIX.Kernel.Socket.Error) {
-            storage = try POSIX.Kernel.Socket.Name.local(_fd).address
+            storage = try POSIX.Kernel.Socket.Name.local(_handle.descriptor).address
         } catch {
             throw .platform(error.code)
         }

@@ -21,7 +21,7 @@
             let listener: Socket.TCP.Listener
             let port: UInt16
             do throws(Socket.Error) {
-                listener = try Socket.TCP.Listener.bound(
+                listener = try await Socket.TCP.Listener.bound(
                     to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
@@ -76,7 +76,7 @@
                         )
                         do throws(POSIX.Kernel.Socket.Error) {
                             try ISO.`9945`.Kernel.Socket.Option.set(
-                                connection.descriptor,
+                                connection.handle.descriptor,
                                 level: .socket,
                                 name: .sendBuffer,
                                 value: 4_096
@@ -152,7 +152,7 @@
             let listener: Socket.TCP.Listener
             let port: UInt16
             do throws(Socket.Error) {
-                listener = try Socket.TCP.Listener.bound(
+                listener = try await Socket.TCP.Listener.bound(
                     to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
                     io: io
                 )

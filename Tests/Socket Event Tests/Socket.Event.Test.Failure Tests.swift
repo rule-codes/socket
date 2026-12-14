@@ -20,7 +20,7 @@
 
             let port: UInt16
             do throws(Socket.Error) {
-                let listener = try Socket.TCP.Listener.bound(
+                let listener = try await Socket.TCP.Listener.bound(
                     to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
@@ -79,7 +79,7 @@
                     Issue.record("SO_ERROR retrieval failed: \(error)")
                 }
             }
-            await io.close(consume descriptor)
+            Socket.Event.close(consume descriptor)
 
             do throws(Socket.Error) {
                 let connection = try await Socket.TCP.Connection.connect(
@@ -115,7 +115,7 @@
             let listener: Socket.TCP.Listener
             let port: UInt16
             do throws(Socket.Error) {
-                listener = try Socket.TCP.Listener.bound(
+                listener = try await Socket.TCP.Listener.bound(
                     to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
@@ -191,7 +191,7 @@
             let listener: Socket.TCP.Listener
             let port: UInt16
             do throws(Socket.Error) {
-                listener = try Socket.TCP.Listener.bound(
+                listener = try await Socket.TCP.Listener.bound(
                     to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )

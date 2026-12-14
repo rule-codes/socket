@@ -60,12 +60,13 @@
             func listener(wrapping inner: IO<Socket.Capabilities>) -> IO<Socket.Capabilities> {
                 let measurement = measurement
                 let capabilities = Socket.Capabilities(
+                    open: inner.capabilities.open,
                     read: inner.capabilities.read,
                     write: inner.capabilities.write,
                     close: inner.capabilities.close,
-                    accept: { fd throws(Socket.Error) in
+                    accept: { handle throws(Socket.Error) in
                         measurement.record.before()
-                        let result = try await inner.accept(on: fd)
+                        let result = try await inner.accept(on: handle)
                         measurement.record.after()
                         return result
                     },

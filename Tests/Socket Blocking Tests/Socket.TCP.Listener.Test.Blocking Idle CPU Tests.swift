@@ -19,7 +19,7 @@
                 let baseServerIO = IO<Socket.Capabilities>.blocking()
                 let listenerIO = measurement.wrap.listener(wrapping: baseServerIO)
                 let clientIO = IO<Socket.Capabilities>.blocking()
-                let listener = try Socket.TCP.Listener.bound(
+                let listener = try await Socket.TCP.Listener.bound(
                     to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: listenerIO
                 )
@@ -32,7 +32,7 @@
                     }
                     group.addTask {
                         try await Task.sleep(for: .milliseconds(100))
-                        let descriptor = try Socket.TCP.Listener.Test.client(port: port)
+                        let descriptor = try await clientIO.open(Socket.TCP.Listener.Test.client(port: port))
                         await clientIO.close(consume descriptor)
                     }
                 }

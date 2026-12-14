@@ -21,11 +21,11 @@
         func `IPv4 datagram round-trips client to server and back to peer`() async throws {
             let serverIO = IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial))
             let clientIO = IO<Socket.Capabilities>.blocking()
-            let server = try Socket.UDP.Endpoint.bound(
+            let server = try await Socket.UDP.Endpoint.bound(
                 to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: serverIO
             )
-            let client = try Socket.UDP.Endpoint.bound(
+            let client = try await Socket.UDP.Endpoint.bound(
                 to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: clientIO
             )
@@ -76,11 +76,11 @@
         func `IPv6 datagram round-trips client to server and back to peer over ::1`() async throws {
             let serverIO = IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial))
             let clientIO = IO<Socket.Capabilities>.blocking()
-            let server = try Socket.UDP.Endpoint.bound(
+            let server = try await Socket.UDP.Endpoint.bound(
                 to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
                 io: serverIO
             )
-            let client = try Socket.UDP.Endpoint.bound(
+            let client = try await Socket.UDP.Endpoint.bound(
                 to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
                 io: clientIO
             )

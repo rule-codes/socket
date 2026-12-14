@@ -6,15 +6,15 @@ extension Socket.UDP {
 
     public struct Endpoint: ~Copyable, Sendable {
 
-        public let descriptor: POSIX.Kernel.Descriptor
+        public let handle: Socket.Handle
 
         public let io: IO<Socket.Capabilities>
 
         internal init(
-            descriptor: consuming POSIX.Kernel.Descriptor,
+            handle: consuming Socket.Handle,
             io: IO<Socket.Capabilities>
         ) {
-            self.descriptor = descriptor
+            self.handle = handle
             self.io = io
         }
     }
@@ -25,19 +25,19 @@ extension Socket.UDP.Endpoint {
     public static func bound(
         to address: POSIX.Kernel.Socket.Address.IPv4,
         io: IO<Socket.Capabilities>
-    ) throws(Socket.Error) -> Socket.UDP.Endpoint {
+    ) async throws(Socket.Error) -> Socket.UDP.Endpoint {
         let fd = try createBind(address: address)
         try Socket.Event.prepare(fd)
-        return Socket.UDP.Endpoint(descriptor: consume fd, io: io)
+        return Socket.UDP.Endpoint(handle: try await io.open(consume fd), io: io)
     }
 
     public static func bound(
         to address: POSIX.Kernel.Socket.Address.IPv6,
         io: IO<Socket.Capabilities>
-    ) throws(Socket.Error) -> Socket.UDP.Endpoint {
+    ) async throws(Socket.Error) -> Socket.UDP.Endpoint {
         let fd = try createBind(address: address)
         try Socket.Event.prepare(fd)
-        return Socket.UDP.Endpoint(descriptor: consume fd, io: io)
+        return Socket.UDP.Endpoint(handle: try await io.open(consume fd), io: io)
     }
 
     private static func createBind(
@@ -72,7 +72,7 @@ extension Socket.UDP.Endpoint {
         to peer: POSIX.Kernel.Socket.Address.Storage,
         length: POSIX.Kernel.Socket.Address.Length
     ) async throws(Socket.Error) -> Cardinal {
-        try await io.send(on: descriptor, from: bytes, to: peer, length: length)
+        try await io.send(on: handle, from: bytes, to: peer, length: length)
     }
 
     public borrowing func send(
@@ -94,11 +94,11 @@ extension Socket.UDP.Endpoint {
     ) async throws(Socket.Error) -> (
         count: Cardinal, peer: POSIX.Kernel.Socket.Address.Storage, length: POSIX.Kernel.Socket.Address.Length
     ) {
-        try await io.receive(on: descriptor, into: &output)
+        try await io.receive(on: handle, into: &output)
     }
 
     public consuming func close() async {
-        await io.close(consume descriptor)
+        await io.close(consume handle)
     }
 }
 
@@ -107,7 +107,7 @@ extension Socket.UDP.Endpoint {
     public borrowing func port() throws(Socket.Error) -> UInt16 {
         let storage: POSIX.Kernel.Socket.Address.Storage
         do throws(POSIX.Kernel.Socket.Error) {
-            storage = try POSIX.Kernel.Socket.Name.local(descriptor).address
+            storage = try POSIX.Kernel.Socket.Name.local(handle.descriptor).address
         } catch {
             throw .platform(error.code)
         }

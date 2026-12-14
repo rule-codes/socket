@@ -7,33 +7,38 @@ extension Socket {
 
         public let read:
             @Sendable (
-                borrowing POSIX.Kernel.Descriptor,
+                borrowing Socket.Handle,
                 inout Span<Byte>.Output
             ) async throws(Socket.Error) -> Cardinal
 
         public let write:
             @Sendable (
-                borrowing POSIX.Kernel.Descriptor,
+                borrowing Socket.Handle,
                 Span<Byte>
             ) async throws(Socket.Error) -> Cardinal
 
-        public let close: @Sendable (consuming POSIX.Kernel.Descriptor) async -> Void
+        public let open:
+            @Sendable (
+                consuming POSIX.Kernel.Descriptor
+            ) async throws(Socket.Error) -> Socket.Handle
+
+        public let close: @Sendable (consuming Socket.Handle) async -> Void
 
         public let accept:
             @Sendable (
-                borrowing POSIX.Kernel.Descriptor
+                borrowing Socket.Handle
             ) async throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result
 
         public let connect:
             @Sendable (
-                borrowing POSIX.Kernel.Descriptor,
+                borrowing Socket.Handle,
                 POSIX.Kernel.Socket.Address.Storage,
                 POSIX.Kernel.Socket.Address.Length
             ) async throws(Socket.Error) -> Void
 
         public let send:
             @Sendable (
-                borrowing POSIX.Kernel.Descriptor,
+                borrowing Socket.Handle,
                 Span<Byte>,
                 POSIX.Kernel.Socket.Address.Storage,
                 POSIX.Kernel.Socket.Address.Length
@@ -41,7 +46,7 @@ extension Socket {
 
         public let receive:
             @Sendable (
-                borrowing POSIX.Kernel.Descriptor,
+                borrowing Socket.Handle,
                 inout Span<Byte>.Output
             ) async throws(Socket.Error) -> (
                 count: Cardinal,
@@ -50,37 +55,41 @@ extension Socket {
             )
 
         public init(
+            open:
+                @Sendable @escaping (
+                    consuming POSIX.Kernel.Descriptor
+                ) async throws(Socket.Error) -> Socket.Handle,
             read:
                 @Sendable @escaping (
-                    borrowing POSIX.Kernel.Descriptor,
+                    borrowing Socket.Handle,
                     inout Span<Byte>.Output
                 ) async throws(Socket.Error) -> Cardinal,
             write:
                 @Sendable @escaping (
-                    borrowing POSIX.Kernel.Descriptor,
+                    borrowing Socket.Handle,
                     Span<Byte>
                 ) async throws(Socket.Error) -> Cardinal,
-            close: @Sendable @escaping (consuming POSIX.Kernel.Descriptor) async -> Void,
+            close: @Sendable @escaping (consuming Socket.Handle) async -> Void,
             accept:
                 @Sendable @escaping (
-                    borrowing POSIX.Kernel.Descriptor
+                    borrowing Socket.Handle
                 ) async throws(Socket.Error) -> ISO.`9945`.Kernel.Socket.Accept.Result,
             connect:
                 @Sendable @escaping (
-                    borrowing POSIX.Kernel.Descriptor,
+                    borrowing Socket.Handle,
                     POSIX.Kernel.Socket.Address.Storage,
                     POSIX.Kernel.Socket.Address.Length
                 ) async throws(Socket.Error) -> Void,
             send:
                 @Sendable @escaping (
-                    borrowing POSIX.Kernel.Descriptor,
+                    borrowing Socket.Handle,
                     Span<Byte>,
                     POSIX.Kernel.Socket.Address.Storage,
                     POSIX.Kernel.Socket.Address.Length
                 ) async throws(Socket.Error) -> Cardinal,
             receive:
                 @Sendable @escaping (
-                    borrowing POSIX.Kernel.Descriptor,
+                    borrowing Socket.Handle,
                     inout Span<Byte>.Output
                 ) async throws(Socket.Error) -> (
                     count: Cardinal,
@@ -88,6 +97,7 @@ extension Socket {
                     length: POSIX.Kernel.Socket.Address.Length
                 )
         ) {
+            self.open = open
             self.read = read
             self.write = write
             self.close = close

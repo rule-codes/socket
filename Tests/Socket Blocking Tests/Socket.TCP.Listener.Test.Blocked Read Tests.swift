@@ -15,18 +15,19 @@
 
         static func connected<Result>(
             io: IO<Socket.Capabilities>,
-            _ body: (borrowing Socket.TCP.Connection, borrowing POSIX.Kernel.Descriptor) async throws -> Result
+            _ body: (borrowing Socket.TCP.Connection, borrowing Socket.Handle) async throws -> Result
         ) async throws -> Result {
-            let listener = try Socket.TCP.Listener.bound(
+            let listener = try await Socket.TCP.Listener.bound(
                 to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let port = try await listener.port()
-            let client = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+            let socket = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
             try POSIX.Kernel.Socket.Connect.connect(
-                client,
+                socket,
                 address: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
             )
+            let client = try await io.open(consume socket)
             let server = try await listener.accept()
             let result = try await body(server, client)
             await io.close(consume client)
@@ -71,7 +72,7 @@
         }
 
         static func read(
-            _ client: borrowing POSIX.Kernel.Descriptor,
+            _ client: borrowing Socket.Handle,
             io: IO<Socket.Capabilities>
         ) async -> Socket.Error? {
             let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: 16, alignment: 1)

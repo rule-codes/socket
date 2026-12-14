@@ -62,8 +62,8 @@
             }
         }
 
-        internal func close(_ descriptor: consuming POSIX.Kernel.Descriptor) {
-            Socket.Event.close(consume descriptor)
+        internal func close(_ handle: consuming Socket.Handle) {
+            Socket.Event.close(handle.descriptor)
         }
 
         internal func accept(
@@ -77,17 +77,17 @@
         }
 
         internal func connect(
-            _ descriptor: borrowing POSIX.Kernel.Descriptor,
+            _ handle: borrowing Socket.Handle,
             to address: POSIX.Kernel.Socket.Address.Storage,
             length: POSIX.Kernel.Socket.Address.Length,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) {
             try await Socket.TCP.Connection.connect(
-                descriptor,
+                handle,
                 to: address,
                 length: length,
-                ready: { descriptor, interest throws(Socket.Error) in
-                    try await self.wait(on: descriptor, interest: interest, until: deadline)
+                ready: { handle, interest throws(Socket.Error) in
+                    try await self.wait(on: handle.descriptor, interest: interest, until: deadline)
                 }
             )
         }
