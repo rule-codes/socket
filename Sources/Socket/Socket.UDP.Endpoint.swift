@@ -114,3 +114,32 @@ extension Socket.UDP.Endpoint {
         return storage._port
     }
 }
+
+extension Socket.UDP.Endpoint {
+
+    public consuming func connect(
+        to address: POSIX.Kernel.Socket.Address.IPv4
+    ) async throws(Socket.Error) -> Socket.UDP.Connection {
+        try await connect(to: address.storage, length: POSIX.Kernel.Socket.Address.IPv4.size)
+    }
+
+    public consuming func connect(
+        to address: POSIX.Kernel.Socket.Address.IPv6
+    ) async throws(Socket.Error) -> Socket.UDP.Connection {
+        try await connect(to: address.storage, length: POSIX.Kernel.Socket.Address.IPv6.size)
+    }
+
+    private consuming func connect(
+        to address: POSIX.Kernel.Socket.Address.Storage,
+        length: POSIX.Kernel.Socket.Address.Length
+    ) async throws(Socket.Error) -> Socket.UDP.Connection {
+        let endpoint = consume self
+        do throws(Socket.Error) {
+            try await endpoint.io.connect(endpoint.handle, to: address, length: length)
+        } catch {
+            await endpoint.io.close(endpoint.handle)
+            throw error
+        }
+        return Socket.UDP.Connection(handle: endpoint.handle, peer: address, io: endpoint.io)
+    }
+}

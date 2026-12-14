@@ -155,3 +155,22 @@ extension Socket.TCP.Connection {
     }
 
 }
+
+extension Socket.TCP.Connection {
+
+    public mutating func split<Read: Sendable, Write: Sendable, Failure: Swift.Error>(
+        reading: @Sendable (borrowing Socket.Reader) async throws(Failure) -> Read,
+        writing: @Sendable (borrowing Socket.Writer) async throws(Failure) -> Write
+    ) async throws(Failure) -> (read: Read, write: Write) {
+        let connection = consume self
+        var handle = connection.handle
+        let (read, write) = await Socket.Split.run(
+            &handle,
+            capabilities: connection.io.capabilities,
+            reading: reading,
+            writing: writing
+        )
+        self = Socket.TCP.Connection(handle: handle, peer: connection.peer, io: connection.io)
+        return (try read.get(), try write.get())
+    }
+}

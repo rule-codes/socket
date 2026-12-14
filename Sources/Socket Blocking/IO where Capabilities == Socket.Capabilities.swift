@@ -24,38 +24,7 @@
             let deadline: @Sendable () -> Clock.Continuous.Deadline? = {
                 timeout.map { .after($0, from: Clock.Continuous.now) }
             }
-            let capabilities = Socket.Capabilities(
-                open: { descriptor throws(Socket.Error) -> Socket.Handle in
-                    Socket.Handle(descriptor: consume descriptor)
-                },
-                read: { handle, buffer throws(Socket.Error) -> Cardinal in
-                    try await actor.read(from: handle.descriptor, into: &buffer, until: deadline())
-                },
-                write: { handle, buffer throws(Socket.Error) -> Cardinal in
-                    try await actor.write(to: handle.descriptor, from: buffer, until: deadline())
-                },
-                close: { handle in
-                    await actor.close(consume handle)
-                },
-                accept: { handle throws(Socket.Error) in
-                    try await actor.accept(on: handle.descriptor, until: deadline())
-                },
-                connect: { handle, address, length throws(Socket.Error) in
-                    try await actor.connect(handle, to: address, length: length, until: deadline())
-                },
-                send: { handle, buffer, address, length throws(Socket.Error) -> Cardinal in
-                    try await actor.send(
-                        on: handle.descriptor,
-                        from: buffer,
-                        to: address,
-                        length: length,
-                        until: deadline()
-                    )
-                },
-                receive: { handle, buffer throws(Socket.Error) in
-                    try await actor.receive(on: handle.descriptor, into: &buffer, until: deadline())
-                }
-            )
+            let capabilities = Socket.Capabilities.blocking(actor, deadline: deadline, splits: true)
             let runner = Self.Runner(
                 actor: actor,
                 shutdown: {

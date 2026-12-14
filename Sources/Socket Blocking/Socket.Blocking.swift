@@ -12,10 +12,23 @@
 
             internal var waiting: Waiting?
 
+            internal var partner: Socket.Blocking?
+
             internal init(executor: Thread::Thread.Executor) {
                 self.executor = executor
                 self.waiting = nil
+                self.partner = nil
             }
+        }
+    }
+
+    extension Socket.Blocking {
+
+        internal func writer() -> Socket.Blocking {
+            if let partner { return partner }
+            let created = Socket.Blocking(executor: Thread::Thread.Executor(mode: .serial))
+            partner = created
+            return created
         }
     }
 

@@ -37,6 +37,7 @@ let package = Package(
             traits: ["Event", .trait(name: "Completion", condition: .when(traits: ["Completion"]))]
         ),
         .package(url: "https://github.com/rule-codes/span", branch: "main", traits: ["Byte"]),
+        .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
 
         .package(url: "https://github.com/rule-codes/ip-address", branch: "main"),
         .package(url: "https://github.com/rule-codes/linux-kernel", branch: "main"),
@@ -47,6 +48,7 @@ let package = Package(
             dependencies: [
                 .product(name: "IO", package: "io"),
                 .product(name: "Kernel", package: "kernel"),
+                .product(name: "Ownership", package: "ownership"),
                 .product(name: "Span", package: "span"),
                 .product(name: "Thread Event", package: "thread"),
                 .product(name: "Thread Completion", package: "thread"),

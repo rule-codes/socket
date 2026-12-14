@@ -62,6 +62,8 @@ extension Socket {
                 ) async throws(Socket.Error) -> POSIX.Kernel.Lease?
             )?
 
+        public let writing: (@Sendable () async -> Socket.Capabilities)?
+
         public init(
             open:
                 @Sendable @escaping (
@@ -109,7 +111,8 @@ extension Socket {
                     @Sendable (
                         borrowing Socket.Handle
                     ) async throws(Socket.Error) -> POSIX.Kernel.Lease?
-                )? = nil
+                )? = nil,
+            writing: (@Sendable () async -> Socket.Capabilities)? = nil
         ) {
             self.open = open
             self.read = read
@@ -120,6 +123,7 @@ extension Socket {
             self.send = send
             self.receive = receive
             self.lease = lease
+            self.writing = writing
         }
     }
 }
