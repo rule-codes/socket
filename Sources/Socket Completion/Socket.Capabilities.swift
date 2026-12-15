@@ -8,6 +8,7 @@
         internal static func completion(
             _ actor: POSIX.Kernel.Completion.Actor,
             group: POSIX.Kernel.Completion.Buffer.Group,
+            threshold: Memory.Address.Count,
             stop: Stop = Stop()
         ) -> Socket.Capabilities {
             Socket.Capabilities(
@@ -50,6 +51,10 @@
                 lease: { handle throws(Socket.Error) in
                     try stop.check()
                     return try await actor.lease(from: handle, group: group)
+                },
+                lend: { handle, lease throws(Socket.Error) -> Cardinal in
+                    try stop.check()
+                    return try await actor.write(to: handle, from: &lease, threshold: threshold)
                 }
             )
         }

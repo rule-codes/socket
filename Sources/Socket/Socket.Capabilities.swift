@@ -62,6 +62,14 @@ extension Socket {
                 ) async throws(Socket.Error) -> POSIX.Kernel.Lease?
             )?
 
+        public let lend:
+            (
+                @Sendable (
+                    borrowing Socket.Handle,
+                    inout POSIX.Kernel.Lease
+                ) async throws(Socket.Error) -> Cardinal
+            )?
+
         public let writing: (@Sendable () async -> Socket.Capabilities)?
 
         public init(
@@ -112,6 +120,13 @@ extension Socket {
                         borrowing Socket.Handle
                     ) async throws(Socket.Error) -> POSIX.Kernel.Lease?
                 )? = nil,
+            lend:
+                (
+                    @Sendable (
+                        borrowing Socket.Handle,
+                        inout POSIX.Kernel.Lease
+                    ) async throws(Socket.Error) -> Cardinal
+                )? = nil,
             writing: (@Sendable () async -> Socket.Capabilities)? = nil
         ) {
             self.open = open
@@ -123,6 +138,7 @@ extension Socket {
             self.send = send
             self.receive = receive
             self.lease = lease
+            self.lend = lend
             self.writing = writing
         }
     }

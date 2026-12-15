@@ -39,6 +39,12 @@ extension Socket.TCP.Connection {
         try await io.write(to: handle, from: bytes)
     }
 
+    public borrowing func write(
+        from lease: inout POSIX.Kernel.Lease
+    ) async throws(Socket.Error) -> Cardinal {
+        try await io.write(to: handle, from: &lease)
+    }
+
     public borrowing func receive() async throws(Socket.Error) -> POSIX.Kernel.Lease? {
         try await io.lease(from: handle)
     }

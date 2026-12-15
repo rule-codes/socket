@@ -14,14 +14,16 @@
 
             public static func completion(
                 on actor: POSIX.Kernel.Completion.Actor,
-                group: POSIX.Kernel.Completion.Buffer.Group
+                group: POSIX.Kernel.Completion.Buffer.Group,
+                threshold: Memory.Address.Count = 16_384
             ) -> IO<Socket.Capabilities> {
-                IO(capabilities: .completion(actor, group: group), runner: Self.Runner(actor: actor, shutdown: {}))
+                IO(capabilities: .completion(actor, group: group, threshold: threshold), runner: Self.Runner(actor: actor, shutdown: {}))
             }
 
             public static func completion(
                 buffers count: Memory.Pool.Count = 64,
-                size: Memory.Address.Count = 16_384
+                size: Memory.Address.Count = 16_384,
+                threshold: Memory.Address.Count = 16_384
             ) async throws(Socket.Error) -> IO<Socket.Capabilities> {
                 let actor: POSIX.Kernel.Completion.Actor
                 let group = POSIX.Kernel.Completion.Buffer.Group(1)
@@ -33,7 +35,7 @@
                 }
                 let stop = Socket.Capabilities.Stop()
                 return IO(
-                    capabilities: .completion(actor, group: group, stop: stop),
+                    capabilities: .completion(actor, group: group, threshold: threshold, stop: stop),
                     runner: Self.Runner(
                         actor: actor,
                         shutdown: {

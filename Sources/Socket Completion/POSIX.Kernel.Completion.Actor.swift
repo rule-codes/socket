@@ -89,6 +89,35 @@
             )
         }
 
+        internal func write(
+            to handle: borrowing Socket.Handle,
+            from lease: inout POSIX.Kernel.Lease,
+            threshold: Memory.Address.Count
+        ) async throws(Socket.Error) -> Cardinal {
+            guard Memory.Address.Count(UInt(lease.count)) >= threshold else {
+                return try await write(to: handle, from: lease.span)
+            }
+            while true {
+                let event: POSIX.Kernel.Completion.Event
+                do throws(POSIX.Kernel.Completion.Failure) {
+                    event = try await send(&lease, on: handle.descriptor)
+                } catch {
+                    throw Socket.Error(error)
+                }
+                if let failure = event.result.failure {
+                    guard failure.code == .EAGAIN || failure.code == .EWOULDBLOCK else {
+                        throw Socket.Error(code: failure.code)
+                    }
+                    try await ready(handle.descriptor, for: .write)
+                    continue
+                }
+                guard let value = event.result.value else {
+                    preconditionFailure("a completion without a failure carries a value")
+                }
+                return Cardinal(UInt(value))
+            }
+        }
+
         internal func connect(
             _ handle: borrowing Socket.Handle,
             to address: POSIX.Kernel.Socket.Address.Storage,

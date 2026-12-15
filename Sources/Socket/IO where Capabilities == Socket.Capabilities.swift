@@ -29,6 +29,17 @@ extension IO where Capabilities == Socket.Capabilities {
     }
 
     @inlinable
+    public func write(
+        to handle: borrowing Socket.Handle,
+        from lease: inout POSIX.Kernel.Lease
+    ) async throws(Socket.Error) -> Cardinal {
+        guard let lend = capabilities.lend else {
+            return try await capabilities.write(handle, lease.span)
+        }
+        return try await lend(handle, &lease)
+    }
+
+    @inlinable
     public func close(_ handle: consuming Socket.Handle) async {
         await capabilities.close(consume handle)
     }
