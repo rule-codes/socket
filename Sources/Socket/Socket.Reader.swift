@@ -27,7 +27,7 @@ extension Socket.Reader {
         try await capabilities.read(handle.value, &output)
     }
 
-    public borrowing func receive() async throws(Socket.Error) -> POSIX.Kernel.Lease? {
+    public borrowing func receive() async throws(Socket.Error) -> Kernel.Lease? {
         guard let lease = capabilities.lease else { throw .unsupported }
         return try await lease(handle.value)
     }

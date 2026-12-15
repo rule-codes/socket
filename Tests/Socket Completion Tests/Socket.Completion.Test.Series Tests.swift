@@ -13,25 +13,25 @@
 
         final class Client: Sendable {
 
-            let descriptor: POSIX.Kernel.Descriptor
+            let descriptor: Kernel.Descriptor
 
             init(port: UInt16) throws {
-                let socket = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
-                try POSIX.Kernel.Socket.Connect.connect(
+                let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+                try Kernel.Socket.Connect.connect(
                     socket,
-                    address: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
+                    address: Kernel.Socket.Address.IPv4.loopback(port: port)
                 )
                 self.descriptor = socket
             }
         }
 
-        static func write(_ bytes: [UInt8], to descriptor: borrowing POSIX.Kernel.Descriptor) throws {
+        static func write(_ bytes: [UInt8], to descriptor: borrowing Kernel.Descriptor) throws {
             _ = try bytes.withUnsafeBytes { raw in
-                unsafe try POSIX.Kernel.IO.Write.write(descriptor, from: raw)
+                unsafe try Kernel.IO.Write.write(descriptor, from: raw)
             }
         }
 
-        static func bytes(of lease: borrowing POSIX.Kernel.Lease) -> [UInt8] {
+        static func bytes(of lease: borrowing Kernel.Lease) -> [UInt8] {
             let span = lease.span
             var bytes: [UInt8] = []
             for index in span.indices {
@@ -40,8 +40,8 @@
             return bytes
         }
 
-        static func actor(of io: IO<Socket.Capabilities>) throws -> POSIX.Kernel.Completion.Actor {
-            try #require(io.runner.actor as? POSIX.Kernel.Completion.Actor)
+        static func actor(of io: IO<Socket.Capabilities>) throws -> Kernel.Completion.Actor {
+            try #require(io.runner.actor as? Kernel.Completion.Actor)
         }
 
         static func pair(
@@ -49,7 +49,7 @@
             _ body: (Client, borrowing Socket.TCP.Connection) async throws -> Void
         ) async throws {
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let client = try Client(port: try await listener.port())
@@ -63,7 +63,7 @@
             await server.close()
         }
 
-        static func count(_ lease: consuming POSIX.Kernel.Lease?) -> Int? {
+        static func count(_ lease: consuming Kernel.Lease?) -> Int? {
             switch consume lease {
             case .some(let lease): return lease.count
             case .none: return nil
@@ -71,7 +71,7 @@
         }
 
         static func lease(
-            _ lease: consuming POSIX.Kernel.Lease?
+            _ lease: consuming Kernel.Lease?
         ) -> [UInt8]? {
             switch consume lease {
             case .some(let lease): return bytes(of: lease)
@@ -87,7 +87,7 @@
             let io = try await IO<Socket.Capabilities>.completion()
             let actor = try Self.actor(of: io)
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let port = try await listener.port()
@@ -145,7 +145,7 @@
                 }
                 #expect(seen == [1, 2, 3, 4, 5])
 
-                try POSIX.Kernel.Socket.Shutdown.shutdown(client.descriptor, how: .write)
+                try Kernel.Socket.Shutdown.shutdown(client.descriptor, how: .write)
                 let eof = unsafe try await server.read(into: buffer)
                 #expect(eof == 0)
                 #expect(Self.lease(try await server.receive()) == nil)
@@ -158,7 +158,7 @@
             let io = try await IO<Socket.Capabilities>.completion()
             let actor = try Self.actor(of: io)
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let port = try await listener.port()
@@ -198,7 +198,7 @@
                 let io = try await IO<Socket.Capabilities>.completion()
                 let actor = try Self.actor(of: io)
                 let listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 let client = try Client(port: try await listener.port())

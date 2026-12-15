@@ -42,14 +42,14 @@
     extension Socket.Blocking {
 
         internal func read(
-            from descriptor: borrowing POSIX.Kernel.Descriptor,
+            from descriptor: borrowing Kernel.Descriptor,
             into output: inout Span<Byte>.Output,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) -> Cardinal {
             while true {
                 try await wait(on: descriptor, interest: .read, until: deadline)
-                do throws(POSIX.Kernel.IO.Read.Error) {
-                    return try POSIX.Kernel.IO.Read.read(descriptor, into: &output)
+                do throws(Kernel.IO.Read.Error) {
+                    return try Kernel.IO.Read.read(descriptor, into: &output)
                 } catch .blocking(.wouldBlock) {
                     continue
                 } catch {
@@ -59,14 +59,14 @@
         }
 
         internal func write(
-            to descriptor: borrowing POSIX.Kernel.Descriptor,
+            to descriptor: borrowing Kernel.Descriptor,
             from bytes: Span<Byte>,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) -> Cardinal {
             while true {
                 try await wait(on: descriptor, interest: .write, until: deadline)
-                do throws(POSIX.Kernel.IO.Write.Error) {
-                    return try POSIX.Kernel.IO.Write.write(descriptor, from: bytes)
+                do throws(Kernel.IO.Write.Error) {
+                    return try Kernel.IO.Write.write(descriptor, from: bytes)
                 } catch .blocking(.wouldBlock) {
                     continue
                 } catch {
@@ -80,7 +80,7 @@
         }
 
         internal func accept(
-            on descriptor: borrowing POSIX.Kernel.Descriptor,
+            on descriptor: borrowing Kernel.Descriptor,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) -> Socket.Accepted {
             while true {
@@ -91,8 +91,8 @@
 
         internal func connect(
             _ handle: borrowing Socket.Handle,
-            to address: POSIX.Kernel.Socket.Address.Storage,
-            length: POSIX.Kernel.Socket.Address.Length,
+            to address: Kernel.Socket.Address.Storage,
+            length: Kernel.Socket.Address.Length,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) {
             try await Socket.TCP.Connection.connect(
@@ -106,16 +106,16 @@
         }
 
         internal func send(
-            on descriptor: borrowing POSIX.Kernel.Descriptor,
+            on descriptor: borrowing Kernel.Descriptor,
             from bytes: Span<Byte>,
-            to address: POSIX.Kernel.Socket.Address.Storage,
-            length: POSIX.Kernel.Socket.Address.Length,
+            to address: Kernel.Socket.Address.Storage,
+            length: Kernel.Socket.Address.Length,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) -> Cardinal {
             while true {
                 try await wait(on: descriptor, interest: .write, until: deadline)
-                do throws(POSIX.Kernel.Socket.Error) {
-                    return try POSIX.Kernel.Socket.Send.to(
+                do throws(Kernel.Socket.Error) {
+                    return try Kernel.Socket.Send.to(
                         descriptor,
                         from: bytes,
                         address: address,
@@ -130,16 +130,16 @@
         }
 
         internal func receive(
-            on descriptor: borrowing POSIX.Kernel.Descriptor,
+            on descriptor: borrowing Kernel.Descriptor,
             into output: inout Span<Byte>.Output,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) -> (
-            count: Cardinal, peer: POSIX.Kernel.Socket.Address.Storage, length: POSIX.Kernel.Socket.Address.Length
+            count: Cardinal, peer: Kernel.Socket.Address.Storage, length: Kernel.Socket.Address.Length
         ) {
             while true {
                 try await wait(on: descriptor, interest: .read, until: deadline)
-                do throws(POSIX.Kernel.Socket.Error) {
-                    let result = try POSIX.Kernel.Socket.Receive.from(descriptor, into: &output)
+                do throws(Kernel.Socket.Error) {
+                    let result = try Kernel.Socket.Receive.from(descriptor, into: &output)
                     return (count: result.count, peer: result.address, length: result.addressLength)
                 } catch  where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
                     continue
@@ -153,8 +153,8 @@
     extension Socket.Blocking {
 
         internal func wait(
-            on descriptor: borrowing POSIX.Kernel.Descriptor,
-            interest: POSIX.Kernel.Event.Interest,
+            on descriptor: borrowing Kernel.Descriptor,
+            interest: Kernel.Event.Interest,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Error) {
             assert(
@@ -185,9 +185,9 @@
             }
         }
 
-        private func channel() throws(Socket.Error) -> POSIX.Kernel.Wakeup.Channel {
+        private func channel() throws(Socket.Error) -> Kernel.Wakeup.Channel {
             if let waiting { return waiting.wait.wakeup }
-            do throws(POSIX.Kernel.Event.Driver.Error) {
+            do throws(Kernel.Event.Driver.Error) {
                 let created = try Waiting()
                 waiting = created
                 return created.wait.wakeup
@@ -197,12 +197,12 @@
         }
 
         private func poll(
-            _ descriptor: borrowing POSIX.Kernel.Descriptor,
-            interest: POSIX.Kernel.Event.Interest,
+            _ descriptor: borrowing Kernel.Descriptor,
+            interest: Kernel.Event.Interest,
             until deadline: Clock.Continuous.Deadline?
-        ) -> Result<POSIX.Kernel.Event.Wait.Outcome, POSIX.Kernel.Event.Driver.Error> {
+        ) -> Result<Kernel.Event.Wait.Outcome, Kernel.Event.Driver.Error> {
             guard let waiting else { return .failure(.notRegistered) }
-            do throws(POSIX.Kernel.Event.Driver.Error) {
+            do throws(Kernel.Event.Driver.Error) {
                 return .success(try waiting.wait.wait(for: interest, on: descriptor, until: deadline))
             } catch {
                 return .failure(error)

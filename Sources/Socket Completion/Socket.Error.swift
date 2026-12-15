@@ -4,7 +4,7 @@
 
     extension Socket.Error {
 
-        internal init(_ failure: POSIX.Kernel.Completion.Failure) {
+        internal init(_ failure: Kernel.Completion.Failure) {
             switch failure {
             case .cancelled:
                 self = .cancelled
@@ -23,7 +23,7 @@
             }
         }
 
-        internal init(_ error: POSIX.Kernel.Completion.Error) {
+        internal init(_ error: Kernel.Completion.Error) {
             switch error {
             case .platform(let code):
                 self.init(code: code)

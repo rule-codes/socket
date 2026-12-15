@@ -4,9 +4,9 @@
     internal import Span
     internal import Thread_Completion
 
-    extension POSIX.Kernel.Completion.Actor {
+    extension Kernel.Completion.Actor {
 
-        internal func open(_ descriptor: consuming POSIX.Kernel.Descriptor) -> Socket.Handle {
+        internal func open(_ descriptor: consuming Kernel.Descriptor) -> Socket.Handle {
             Socket.Handle(descriptor: consume descriptor, completion: Socket.Handle.Completion())
         }
 
@@ -25,15 +25,15 @@
         }
     }
 
-    extension POSIX.Kernel.Completion.Actor {
+    extension Kernel.Completion.Actor {
 
         private func perform(
-            _ opcode: POSIX.Kernel.Completion.Submission.Opcode,
-            on descriptor: borrowing POSIX.Kernel.Descriptor
-        ) async throws(Socket.Error) -> POSIX.Kernel.Completion.Event {
-            do throws(POSIX.Kernel.Completion.Failure) {
+            _ opcode: Kernel.Completion.Submission.Opcode,
+            on descriptor: borrowing Kernel.Descriptor
+        ) async throws(Socket.Error) -> Kernel.Completion.Event {
+            do throws(Kernel.Completion.Failure) {
                 return try await submit(opcode, on: descriptor) {
-                    event throws(POSIX.Kernel.Completion.Failure) in event
+                    event throws(Kernel.Completion.Failure) in event
                 }
             } catch {
                 throw Socket.Error(error)
@@ -41,8 +41,8 @@
         }
 
         private func ready(
-            _ descriptor: borrowing POSIX.Kernel.Descriptor,
-            for interest: POSIX.Kernel.Event.Interest
+            _ descriptor: borrowing Kernel.Descriptor,
+            for interest: Kernel.Event.Interest
         ) async throws(Socket.Error) {
             let event = try await perform(.readiness(events: interest), on: descriptor)
             if let failure = event.result.failure {
@@ -51,9 +51,9 @@
         }
 
         private func transfer(
-            _ opcode: POSIX.Kernel.Completion.Submission.Opcode,
-            on descriptor: borrowing POSIX.Kernel.Descriptor,
-            waiting interest: POSIX.Kernel.Event.Interest
+            _ opcode: Kernel.Completion.Submission.Opcode,
+            on descriptor: borrowing Kernel.Descriptor,
+            waiting interest: Kernel.Event.Interest
         ) async throws(Socket.Error) -> Cardinal {
             while true {
                 let event = try await perform(opcode, on: descriptor)
@@ -72,7 +72,7 @@
         }
     }
 
-    extension POSIX.Kernel.Completion.Actor {
+    extension Kernel.Completion.Actor {
 
         internal func write(
             to handle: borrowing Socket.Handle,
@@ -91,15 +91,15 @@
 
         internal func write(
             to handle: borrowing Socket.Handle,
-            from lease: inout POSIX.Kernel.Lease,
+            from lease: inout Kernel.Lease,
             threshold: Memory.Address.Count
         ) async throws(Socket.Error) -> Cardinal {
             guard Memory.Address.Count(UInt(lease.count)) >= threshold else {
                 return try await write(to: handle, from: lease.span)
             }
             while true {
-                let event: POSIX.Kernel.Completion.Event
-                do throws(POSIX.Kernel.Completion.Failure) {
+                let event: Kernel.Completion.Event
+                do throws(Kernel.Completion.Failure) {
                     event = try await send(&lease, on: handle.descriptor)
                 } catch {
                     throw Socket.Error(error)
@@ -120,8 +120,8 @@
 
         internal func connect(
             _ handle: borrowing Socket.Handle,
-            to address: POSIX.Kernel.Socket.Address.Storage,
-            length: POSIX.Kernel.Socket.Address.Length
+            to address: Kernel.Socket.Address.Storage,
+            length: Kernel.Socket.Address.Length
         ) async throws(Socket.Error) {
             try await Socket.TCP.Connection.connect(
                 handle,
@@ -136,12 +136,12 @@
         internal func send(
             on handle: borrowing Socket.Handle,
             from bytes: Span<Byte>,
-            to address: POSIX.Kernel.Socket.Address.Storage,
-            length: POSIX.Kernel.Socket.Address.Length
+            to address: Kernel.Socket.Address.Storage,
+            length: Kernel.Socket.Address.Length
         ) async throws(Socket.Error) -> Cardinal {
             while true {
-                do throws(POSIX.Kernel.Socket.Error) {
-                    return try POSIX.Kernel.Socket.Send.to(
+                do throws(Kernel.Socket.Error) {
+                    return try Kernel.Socket.Send.to(
                         handle.descriptor,
                         from: bytes,
                         address: address,
@@ -160,12 +160,12 @@
             into output: inout Span<Byte>.Output
         ) async throws(Socket.Error) -> (
             count: Cardinal,
-            peer: POSIX.Kernel.Socket.Address.Storage,
-            length: POSIX.Kernel.Socket.Address.Length
+            peer: Kernel.Socket.Address.Storage,
+            length: Kernel.Socket.Address.Length
         ) {
             while true {
-                do throws(POSIX.Kernel.Socket.Error) {
-                    let result = try POSIX.Kernel.Socket.Receive.from(handle.descriptor, into: &output)
+                do throws(Kernel.Socket.Error) {
+                    let result = try Kernel.Socket.Receive.from(handle.descriptor, into: &output)
                     return (count: result.count, peer: result.address, length: result.addressLength)
                 } catch  where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
                     try await ready(handle.descriptor, for: .read)
@@ -176,28 +176,28 @@
         }
     }
 
-    extension POSIX.Kernel.Completion.Actor {
+    extension Kernel.Completion.Actor {
 
         private static let noBuffers: Error::Error.Code = .posix(105)
 
         private func series(
             _ current: Series?,
-            _ opcode: POSIX.Kernel.Completion.Submission.Opcode,
-            on descriptor: borrowing POSIX.Kernel.Descriptor,
-            group: POSIX.Kernel.Completion.Buffer.Group = .none,
-            flags: POSIX.Kernel.Completion.Submission.Options = []
+            _ opcode: Kernel.Completion.Submission.Opcode,
+            on descriptor: borrowing Kernel.Descriptor,
+            group: Kernel.Completion.Buffer.Group = .none,
+            flags: Kernel.Completion.Submission.Options = []
         ) throws(Socket.Error) -> Series {
             if let current, !current.isFinished { return current }
-            do throws(POSIX.Kernel.Completion.Failure) {
+            do throws(Kernel.Completion.Failure) {
                 return try start(opcode, on: descriptor, group: group, flags: flags)
             } catch {
                 throw Socket.Error(error)
             }
         }
 
-        private func event(of series: Series) async throws(Socket.Error) -> POSIX.Kernel.Completion.Event? {
+        private func event(of series: Series) async throws(Socket.Error) -> Kernel.Completion.Event? {
             while true {
-                do throws(POSIX.Kernel.Completion.Failure) {
+                do throws(Kernel.Completion.Failure) {
                     return try await next(series)
                 } catch .cancelled where !Task.isCancelled {
                     return nil
@@ -221,10 +221,10 @@
                 guard let value = event.result.value else {
                     preconditionFailure("a completion without a failure carries a value")
                 }
-                let descriptor = POSIX.Kernel.Descriptor(_rawValue: value)
-                let peer: POSIX.Kernel.Socket.Address.Storage
-                do throws(POSIX.Kernel.Socket.Error) {
-                    peer = try POSIX.Kernel.Socket.Name.peer(descriptor).address
+                let descriptor = Kernel.Descriptor(_rawValue: value)
+                let peer: Kernel.Socket.Address.Storage
+                do throws(Kernel.Socket.Error) {
+                    peer = try Kernel.Socket.Name.peer(descriptor).address
                 } catch {
                     Socket.Event.close(consume descriptor)
                     throw Socket.Error(error)
@@ -236,8 +236,8 @@
 
         internal func lease(
             from handle: borrowing Socket.Handle,
-            group: POSIX.Kernel.Completion.Buffer.Group
-        ) async throws(Socket.Error) -> POSIX.Kernel.Lease? {
+            group: Kernel.Completion.Buffer.Group
+        ) async throws(Socket.Error) -> Kernel.Lease? {
             guard let state = handle.completion else { throw .registration(.missing) }
             var restarted = false
             while true {
@@ -258,7 +258,7 @@
                     throw Socket.Error(code: failure.code)
                 }
                 guard event.result.value != 0 else { return nil }
-                do throws(POSIX.Kernel.Lease.Error) {
+                do throws(Kernel.Lease.Error) {
                     return try lease(event)
                 } catch {
                     throw .platform(.ENOMEM)
@@ -269,7 +269,7 @@
         internal func read(
             from handle: borrowing Socket.Handle,
             into output: inout Span<Byte>.Output,
-            group: POSIX.Kernel.Completion.Buffer.Group
+            group: Kernel.Completion.Buffer.Group
         ) async throws(Socket.Error) -> Cardinal {
             guard let state = handle.completion else { throw .registration(.missing) }
             if state.rest == nil {
@@ -288,7 +288,7 @@
         }
 
         private static func copy(
-            _ lease: borrowing POSIX.Kernel.Lease,
+            _ lease: borrowing Kernel.Lease,
             from offset: Int,
             into output: inout Span<Byte>.Output
         ) -> Int {

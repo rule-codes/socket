@@ -10,10 +10,10 @@
         @Test
         func `an echo registers each connection once and waits without a driver call`() async throws {
             let counts = Counts()
-            let actor = POSIX.Kernel.Event.Actor(source: try Self.counting(counts))
+            let actor = Kernel.Event.Actor(source: try Self.counting(counts))
             let io = IO<Socket.Capabilities>.events(on: actor)
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let port = try await listener.port()
@@ -36,7 +36,7 @@
                     }
                     group.addTask {
                         let connection = try await Socket.TCP.Connection.connect(
-                            to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
+                            to: Kernel.Socket.Address.IPv4.loopback(port: port),
                             io: io
                         )
                         let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: 64, alignment: 1)

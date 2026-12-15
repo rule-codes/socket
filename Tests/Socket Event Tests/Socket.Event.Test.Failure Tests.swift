@@ -11,7 +11,7 @@
         @Test
         func `refused event connect completes readiness through typed SO_ERROR`() async {
             let io: IO<Socket.Capabilities>
-            do throws(POSIX.Kernel.Event.Failure) {
+            do throws(Kernel.Event.Failure) {
                 io = try .events()
             } catch {
                 Issue.record("Owned events factory unavailable: \(error)")
@@ -21,7 +21,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 let listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -31,9 +31,9 @@
                 return
             }
 
-            let descriptor: POSIX.Kernel.Socket.Descriptor
-            do throws(POSIX.Kernel.Socket.Error) {
-                descriptor = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+            let descriptor: Kernel.Socket.Descriptor
+            do throws(Kernel.Socket.Error) {
+                descriptor = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
             } catch {
                 Issue.record("Socket creation failed: \(error)")
                 await io.runner.shutdown()
@@ -46,21 +46,21 @@
                 await io.runner.shutdown()
                 return
             }
-            let address = POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
+            let address = Kernel.Socket.Address.IPv4.loopback(port: port)
 
-            do throws(POSIX.Kernel.Socket.Error) {
+            do throws(Kernel.Socket.Error) {
                 try ISO.`9945`.Kernel.Socket.Connect.connect(
                     descriptor,
                     address: address.storage,
-                    length: POSIX.Kernel.Socket.Address.IPv4.size
+                    length: Kernel.Socket.Address.IPv4.size
                 )
                 Issue.record(
                     "A non-blocking connection to the closed local port completed without refusal."
                 )
             } catch {
                 #expect(error.code.isInProgress || error.code.isInterrupted)
-                do throws(POSIX.Kernel.Event.Failure) {
-                    guard let actor = io.runner.actor as? POSIX.Kernel.Event.Actor else {
+                do throws(Kernel.Event.Failure) {
+                    guard let actor = io.runner.actor as? Kernel.Event.Actor else {
                         Issue.record("The events factory runs no event actor.")
                         await io.runner.shutdown()
                         return
@@ -69,7 +69,7 @@
                 } catch {
                     Issue.record("Write-readiness completion failed: \(error)")
                 }
-                do throws(POSIX.Kernel.Socket.Error) {
+                do throws(Kernel.Socket.Error) {
                     let pending = try ISO.`9945`.Kernel.Socket.getError(descriptor)
                     #expect(
                         pending != .posix(0),
@@ -105,7 +105,7 @@
         @Test
         func `event read cancellation deregisters before close and peer observes EOF`() async {
             let io: IO<Socket.Capabilities>
-            do throws(POSIX.Kernel.Event.Failure) {
+            do throws(Kernel.Event.Failure) {
                 io = try .events()
             } catch {
                 Issue.record("Owned events factory unavailable: \(error)")
@@ -116,7 +116,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -144,7 +144,7 @@
                 group.addTask {
                     do throws(Socket.Error) {
                         let connection = try await Socket.TCP.Connection.connect(
-                            to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
+                            to: Kernel.Socket.Address.IPv4.loopback(port: port),
                             io: io
                         )
                         let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: 1, alignment: 1)
@@ -181,7 +181,7 @@
         @Test
         func `deadline task drives event read cancellation without adding timeout policy`() async {
             let io: IO<Socket.Capabilities>
-            do throws(POSIX.Kernel.Event.Failure) {
+            do throws(Kernel.Event.Failure) {
                 io = try .events()
             } catch {
                 Issue.record("Owned events factory unavailable: \(error)")
@@ -192,7 +192,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -222,7 +222,7 @@
                     let operation = Task { () -> Socket.Error? in
                         do throws(Socket.Error) {
                             let connection = try await Socket.TCP.Connection.connect(
-                                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
+                                to: Kernel.Socket.Address.IPv4.loopback(port: port),
                                 io: io
                             )
                             let buffer = UnsafeMutableRawBufferPointer.allocate(

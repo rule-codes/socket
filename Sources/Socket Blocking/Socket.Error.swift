@@ -4,7 +4,7 @@
 
     extension Socket.Error {
 
-        internal init(_ error: POSIX.Kernel.Event.Driver.Error) {
+        internal init(_ error: Kernel.Event.Driver.Error) {
             switch error {
             case .platform(let code):
                 self.init(code: code)

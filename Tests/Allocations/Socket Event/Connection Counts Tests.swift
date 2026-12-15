@@ -12,17 +12,17 @@
             _ body: (borrowing Socket.TCP.Connection, borrowing Socket.TCP.Connection) async throws(Socket.Error) -> Void
         ) async throws(Socket.Error) {
             let io: IO<Socket.Capabilities>
-            do throws(POSIX.Kernel.Event.Failure) {
+            do throws(Kernel.Event.Failure) {
                 io = try IO<Socket.Capabilities>.events()
             } catch {
                 throw .ioShutdown
             }
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let client = try await Socket.TCP.Connection.connect(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: try await listener.port()),
+                to: Kernel.Socket.Address.IPv4.loopback(port: try await listener.port()),
                 io: io
             )
             let server = try await listener.accept()

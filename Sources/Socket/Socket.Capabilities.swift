@@ -20,7 +20,7 @@ extension Socket {
 
         public let open:
             @Sendable (
-                consuming POSIX.Kernel.Descriptor
+                consuming Kernel.Descriptor
             ) async throws(Socket.Error) -> Socket.Handle
 
         public let close: @Sendable (consuming Socket.Handle) async -> Void
@@ -33,16 +33,16 @@ extension Socket {
         public let connect:
             @Sendable (
                 borrowing Socket.Handle,
-                POSIX.Kernel.Socket.Address.Storage,
-                POSIX.Kernel.Socket.Address.Length
+                Kernel.Socket.Address.Storage,
+                Kernel.Socket.Address.Length
             ) async throws(Socket.Error) -> Void
 
         public let send:
             @Sendable (
                 borrowing Socket.Handle,
                 Span<Byte>,
-                POSIX.Kernel.Socket.Address.Storage,
-                POSIX.Kernel.Socket.Address.Length
+                Kernel.Socket.Address.Storage,
+                Kernel.Socket.Address.Length
             ) async throws(Socket.Error) -> Cardinal
 
         public let receive:
@@ -51,22 +51,22 @@ extension Socket {
                 inout Span<Byte>.Output
             ) async throws(Socket.Error) -> (
                 count: Cardinal,
-                peer: POSIX.Kernel.Socket.Address.Storage,
-                length: POSIX.Kernel.Socket.Address.Length
+                peer: Kernel.Socket.Address.Storage,
+                length: Kernel.Socket.Address.Length
             )
 
         public let lease:
             (
                 @Sendable (
                     borrowing Socket.Handle
-                ) async throws(Socket.Error) -> POSIX.Kernel.Lease?
+                ) async throws(Socket.Error) -> Kernel.Lease?
             )?
 
         public let lend:
             (
                 @Sendable (
                     borrowing Socket.Handle,
-                    inout POSIX.Kernel.Lease
+                    inout Kernel.Lease
                 ) async throws(Socket.Error) -> Cardinal
             )?
 
@@ -75,7 +75,7 @@ extension Socket {
         public init(
             open:
                 @Sendable @escaping (
-                    consuming POSIX.Kernel.Descriptor
+                    consuming Kernel.Descriptor
                 ) async throws(Socket.Error) -> Socket.Handle,
             read:
                 @Sendable @escaping (
@@ -95,15 +95,15 @@ extension Socket {
             connect:
                 @Sendable @escaping (
                     borrowing Socket.Handle,
-                    POSIX.Kernel.Socket.Address.Storage,
-                    POSIX.Kernel.Socket.Address.Length
+                    Kernel.Socket.Address.Storage,
+                    Kernel.Socket.Address.Length
                 ) async throws(Socket.Error) -> Void,
             send:
                 @Sendable @escaping (
                     borrowing Socket.Handle,
                     Span<Byte>,
-                    POSIX.Kernel.Socket.Address.Storage,
-                    POSIX.Kernel.Socket.Address.Length
+                    Kernel.Socket.Address.Storage,
+                    Kernel.Socket.Address.Length
                 ) async throws(Socket.Error) -> Cardinal,
             receive:
                 @Sendable @escaping (
@@ -111,20 +111,20 @@ extension Socket {
                     inout Span<Byte>.Output
                 ) async throws(Socket.Error) -> (
                     count: Cardinal,
-                    peer: POSIX.Kernel.Socket.Address.Storage,
-                    length: POSIX.Kernel.Socket.Address.Length
+                    peer: Kernel.Socket.Address.Storage,
+                    length: Kernel.Socket.Address.Length
                 ),
             lease:
                 (
                     @Sendable (
                         borrowing Socket.Handle
-                    ) async throws(Socket.Error) -> POSIX.Kernel.Lease?
+                    ) async throws(Socket.Error) -> Kernel.Lease?
                 )? = nil,
             lend:
                 (
                     @Sendable (
                         borrowing Socket.Handle,
-                        inout POSIX.Kernel.Lease
+                        inout Kernel.Lease
                     ) async throws(Socket.Error) -> Cardinal
                 )? = nil,
             writing: (@Sendable () async -> Socket.Capabilities)? = nil

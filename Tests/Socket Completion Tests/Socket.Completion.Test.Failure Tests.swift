@@ -21,7 +21,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 let listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -31,9 +31,9 @@
                 return
             }
 
-            let descriptor: POSIX.Kernel.Socket.Descriptor
-            do throws(POSIX.Kernel.Socket.Error) {
-                descriptor = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+            let descriptor: Kernel.Socket.Descriptor
+            do throws(Kernel.Socket.Error) {
+                descriptor = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
             } catch {
                 Issue.record("Socket creation failed: \(error)")
                 await io.runner.shutdown()
@@ -46,33 +46,33 @@
                 await io.runner.shutdown()
                 return
             }
-            let address = POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
+            let address = Kernel.Socket.Address.IPv4.loopback(port: port)
 
-            do throws(POSIX.Kernel.Socket.Error) {
+            do throws(Kernel.Socket.Error) {
                 try ISO.`9945`.Kernel.Socket.Connect.connect(
                     descriptor,
                     address: address.storage,
-                    length: POSIX.Kernel.Socket.Address.IPv4.size
+                    length: Kernel.Socket.Address.IPv4.size
                 )
                 Issue.record(
                     "A non-blocking connection to the closed local port completed without refusal."
                 )
             } catch {
                 #expect(error.code.isInProgress || error.code.isInterrupted)
-                do throws(POSIX.Kernel.Completion.Failure) {
-                    guard let actor = io.runner.actor as? POSIX.Kernel.Completion.Actor else {
+                do throws(Kernel.Completion.Failure) {
+                    guard let actor = io.runner.actor as? Kernel.Completion.Actor else {
                         Issue.record("The completion factory runs no completion actor.")
                         await io.runner.shutdown()
                         return
                     }
                     let event = try await actor.submit(.readiness(events: .write), on: descriptor) {
-                        event throws(POSIX.Kernel.Completion.Failure) in event
+                        event throws(Kernel.Completion.Failure) in event
                     }
                     #expect(event.result.isSuccess)
                 } catch {
                     Issue.record("Write-readiness completion failed: \(error)")
                 }
-                do throws(POSIX.Kernel.Socket.Error) {
+                do throws(Kernel.Socket.Error) {
                     let pending = try ISO.`9945`.Kernel.Socket.getError(descriptor)
                     #expect(
                         pending != .posix(0),
@@ -119,7 +119,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -147,7 +147,7 @@
                 group.addTask {
                     do throws(Socket.Error) {
                         let connection = try await Socket.TCP.Connection.connect(
-                            to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
+                            to: Kernel.Socket.Address.IPv4.loopback(port: port),
                             io: io
                         )
                         let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: 1, alignment: 1)
@@ -195,7 +195,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -225,7 +225,7 @@
                     let operation = Task { () -> Socket.Error? in
                         do throws(Socket.Error) {
                             let connection = try await Socket.TCP.Connection.connect(
-                                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
+                                to: Kernel.Socket.Address.IPv4.loopback(port: port),
                                 io: io
                             )
                             let buffer = UnsafeMutableRawBufferPointer.allocate(

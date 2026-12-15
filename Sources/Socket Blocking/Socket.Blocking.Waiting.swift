@@ -5,10 +5,10 @@
 
         internal final class Waiting {
 
-            internal let wait: POSIX.Kernel.Event.Wait
+            internal let wait: Kernel.Event.Wait
 
-            internal init() throws(POSIX.Kernel.Event.Driver.Error) {
-                self.wait = try POSIX.Kernel.Event.Wait()
+            internal init() throws(Kernel.Event.Driver.Error) {
+                self.wait = try Kernel.Event.Wait()
             }
         }
     }

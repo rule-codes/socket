@@ -20,7 +20,7 @@
                 let listenerIO = measurement.wrap.listener(wrapping: baseServerIO)
                 let clientIO = IO<Socket.Capabilities>.blocking()
                 let listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: listenerIO
                 )
                 let port = try await listener.port()

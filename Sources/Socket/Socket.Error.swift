@@ -4,7 +4,7 @@ extension Socket {
 
     public enum Error: Swift.Error, Equatable {
 
-        case descriptor(POSIX.Kernel.Descriptor.Validity.Error)
+        case descriptor(Kernel.Descriptor.Validity.Error)
 
         case registration(Registration)
 
@@ -28,19 +28,19 @@ extension Socket {
 
 extension Socket.Error {
 
-    package init(_ error: POSIX.Kernel.IO.Read.Error) {
+    package init(_ error: Kernel.IO.Read.Error) {
         self.init(code: error.code)
     }
 
-    package init(_ error: POSIX.Kernel.IO.Write.Error) {
+    package init(_ error: Kernel.IO.Write.Error) {
         self.init(code: error.code)
     }
 
-    package init(_ error: POSIX.Kernel.Socket.Error) {
+    package init(_ error: Kernel.Socket.Error) {
         self.init(code: error.code)
     }
 
-    package init(_ error: POSIX.Kernel.File.Control.Error) {
+    package init(_ error: Kernel.File.Control.Error) {
         switch error {
         case .handle(let error):
             self = .descriptor(error)

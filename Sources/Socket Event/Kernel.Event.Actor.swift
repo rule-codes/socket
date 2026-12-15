@@ -4,13 +4,13 @@
     internal import Span
     internal import Thread_Event
 
-    extension POSIX.Kernel.Event.Actor {
+    extension Kernel.Event.Actor {
 
         internal func open(
-            _ descriptor: consuming POSIX.Kernel.Descriptor
+            _ descriptor: consuming Kernel.Descriptor
         ) throws(Socket.Error) -> Socket.Handle {
             let registration: Registration
-            do throws(POSIX.Kernel.Event.Failure) {
+            do throws(Kernel.Event.Failure) {
                 registration = try register(lent: descriptor)
             } catch {
                 Socket.Event.close(consume descriptor)
@@ -29,11 +29,11 @@
 
         internal func wait(
             on handle: borrowing Socket.Handle,
-            interest: POSIX.Kernel.Event.Interest
-        ) async throws(POSIX.Kernel.Event.Failure) {
+            interest: Kernel.Event.Interest
+        ) async throws(Kernel.Event.Failure) {
             switch handle.registration {
             case .some(let registration):
-                do throws(POSIX.Kernel.Event.Failure) {
+                do throws(Kernel.Event.Failure) {
                     try await wait(registration, for: interest)
                 } catch .right(.alreadyRegistered) {
                     let id = try register(handle.descriptor, interest: interest)
@@ -49,10 +49,10 @@
         internal func read(
             from handle: borrowing Socket.Handle,
             into output: inout Span<Byte>.Output
-        ) async throws(POSIX.Kernel.Event.Failure) -> Cardinal {
+        ) async throws(Kernel.Event.Failure) -> Cardinal {
             while true {
-                do throws(POSIX.Kernel.IO.Read.Error) {
-                    return try POSIX.Kernel.IO.Read.read(handle.descriptor, into: &output)
+                do throws(Kernel.IO.Read.Error) {
+                    return try Kernel.IO.Read.read(handle.descriptor, into: &output)
                 } catch .blocking(.wouldBlock) {
                     try await wait(on: handle, interest: .read)
                 } catch {
@@ -64,10 +64,10 @@
         internal func write(
             to handle: borrowing Socket.Handle,
             from bytes: Span<Byte>
-        ) async throws(POSIX.Kernel.Event.Failure) -> Cardinal {
+        ) async throws(Kernel.Event.Failure) -> Cardinal {
             while true {
-                do throws(POSIX.Kernel.IO.Write.Error) {
-                    return try POSIX.Kernel.IO.Write.write(handle.descriptor, from: bytes)
+                do throws(Kernel.IO.Write.Error) {
+                    return try Kernel.IO.Write.write(handle.descriptor, from: bytes)
                 } catch .blocking(.wouldBlock) {
                     try await wait(on: handle, interest: .write)
                 } catch {
@@ -81,7 +81,7 @@
         ) async throws(Socket.Error) -> Socket.Accepted {
             while true {
                 if let result = try Socket.Event.accept(handle.descriptor) { return result }
-                do throws(POSIX.Kernel.Event.Failure) {
+                do throws(Kernel.Event.Failure) {
                     try await wait(on: handle, interest: .read)
                 } catch {
                     throw Socket.Error(error)
@@ -91,15 +91,15 @@
 
         internal func connect(
             _ handle: borrowing Socket.Handle,
-            to address: POSIX.Kernel.Socket.Address.Storage,
-            length: POSIX.Kernel.Socket.Address.Length
+            to address: Kernel.Socket.Address.Storage,
+            length: Kernel.Socket.Address.Length
         ) async throws(Socket.Error) {
             try await Socket.TCP.Connection.connect(
                 handle,
                 to: address,
                 length: length,
                 ready: { handle, interest throws(Socket.Error) in
-                    do throws(POSIX.Kernel.Event.Failure) {
+                    do throws(Kernel.Event.Failure) {
                         try await self.wait(on: handle, interest: interest)
                     } catch {
                         throw Socket.Error(error)
@@ -111,12 +111,12 @@
         internal func send(
             on handle: borrowing Socket.Handle,
             from bytes: Span<Byte>,
-            to address: POSIX.Kernel.Socket.Address.Storage,
-            length: POSIX.Kernel.Socket.Address.Length
-        ) async throws(POSIX.Kernel.Event.Failure) -> Cardinal {
+            to address: Kernel.Socket.Address.Storage,
+            length: Kernel.Socket.Address.Length
+        ) async throws(Kernel.Event.Failure) -> Cardinal {
             while true {
-                do throws(POSIX.Kernel.Socket.Error) {
-                    return try POSIX.Kernel.Socket.Send.to(
+                do throws(Kernel.Socket.Error) {
+                    return try Kernel.Socket.Send.to(
                         handle.descriptor,
                         from: bytes,
                         address: address,
@@ -133,14 +133,14 @@
         internal func receive(
             on handle: borrowing Socket.Handle,
             into output: inout Span<Byte>.Output
-        ) async throws(POSIX.Kernel.Event.Failure) -> (
+        ) async throws(Kernel.Event.Failure) -> (
             count: Cardinal,
-            peer: POSIX.Kernel.Socket.Address.Storage,
-            length: POSIX.Kernel.Socket.Address.Length
+            peer: Kernel.Socket.Address.Storage,
+            length: Kernel.Socket.Address.Length
         ) {
             while true {
-                do throws(POSIX.Kernel.Socket.Error) {
-                    let result = try POSIX.Kernel.Socket.Receive.from(
+                do throws(Kernel.Socket.Error) {
+                    let result = try Kernel.Socket.Receive.from(
                         handle.descriptor,
                         into: &output
                     )

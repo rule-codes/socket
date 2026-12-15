@@ -11,7 +11,7 @@
 
     extension Socket.Completion {
 
-        @Suite(.serialized, .enabled(if: Linux.Kernel.IO.Uring.isSupported, "the kernel refuses io_uring"))
+        @Suite(.serialized, .enabled(if: Kernel.IO.Uring.isSupported, "the kernel refuses io_uring"))
         struct Test {}
     }
 #endif

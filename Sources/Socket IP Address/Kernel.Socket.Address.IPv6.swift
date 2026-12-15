@@ -3,7 +3,7 @@
     public import Kernel
     import Socket
 
-    extension POSIX.Kernel.Socket.Address.IPv6 {
+    extension Kernel.Socket.Address.IPv6 {
 
         public init(
             ip: IETF.RFC.`4291`.IPv6.Address,

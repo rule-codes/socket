@@ -26,9 +26,9 @@ extension Socket.TCP.Listener {
 extension Socket.TCP.Listener {
 
     public static func bound(
-        to address: POSIX.Kernel.Socket.Address.IPv4,
+        to address: Kernel.Socket.Address.IPv4,
         io: IO<Socket.Capabilities>,
-        backlog: POSIX.Kernel.Socket.Backlog = .max
+        backlog: Kernel.Socket.Backlog = .max
     ) async throws(Socket.Error) -> Socket.TCP.Listener {
         let fd = try createBindListen(address: address, backlog: backlog)
         try Socket.Event.prepare(fd)
@@ -36,9 +36,9 @@ extension Socket.TCP.Listener {
     }
 
     public static func bound(
-        to address: POSIX.Kernel.Socket.Address.IPv6,
+        to address: Kernel.Socket.Address.IPv6,
         io: IO<Socket.Capabilities>,
-        backlog: POSIX.Kernel.Socket.Backlog = .max
+        backlog: Kernel.Socket.Backlog = .max
     ) async throws(Socket.Error) -> Socket.TCP.Listener {
         let fd = try createBindListen(address: address, backlog: backlog)
         try Socket.Event.prepare(fd)
@@ -46,13 +46,13 @@ extension Socket.TCP.Listener {
     }
 
     private static func createBindListen(
-        address: POSIX.Kernel.Socket.Address.IPv4,
-        backlog: POSIX.Kernel.Socket.Backlog
-    ) throws(Socket.Error) -> POSIX.Kernel.Descriptor {
-        do throws(POSIX.Kernel.Socket.Error) {
-            let socket = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
-            try POSIX.Kernel.Socket.Bind.bind(socket, address: address)
-            try POSIX.Kernel.Socket.Listen.listen(socket, backlog: backlog)
+        address: Kernel.Socket.Address.IPv4,
+        backlog: Kernel.Socket.Backlog
+    ) throws(Socket.Error) -> Kernel.Descriptor {
+        do throws(Kernel.Socket.Error) {
+            let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+            try Kernel.Socket.Bind.bind(socket, address: address)
+            try Kernel.Socket.Listen.listen(socket, backlog: backlog)
             return socket
         } catch {
             throw .platform(error.code)
@@ -60,13 +60,13 @@ extension Socket.TCP.Listener {
     }
 
     private static func createBindListen(
-        address: POSIX.Kernel.Socket.Address.IPv6,
-        backlog: POSIX.Kernel.Socket.Backlog
-    ) throws(Socket.Error) -> POSIX.Kernel.Descriptor {
-        do throws(POSIX.Kernel.Socket.Error) {
-            let socket = try POSIX.Kernel.Socket.Create.create(domain: .inet6, kind: .stream)
-            try POSIX.Kernel.Socket.Bind.bind(socket, address: address)
-            try POSIX.Kernel.Socket.Listen.listen(socket, backlog: backlog)
+        address: Kernel.Socket.Address.IPv6,
+        backlog: Kernel.Socket.Backlog
+    ) throws(Socket.Error) -> Kernel.Descriptor {
+        do throws(Kernel.Socket.Error) {
+            let socket = try Kernel.Socket.Create.create(domain: .inet6, kind: .stream)
+            try Kernel.Socket.Bind.bind(socket, address: address)
+            try Kernel.Socket.Listen.listen(socket, backlog: backlog)
             return socket
         } catch {
             throw .platform(error.code)
@@ -103,9 +103,9 @@ extension Socket.TCP.Listener {
 extension Socket.TCP.Listener {
 
     public func port() throws(Socket.Error) -> UInt16 {
-        let storage: POSIX.Kernel.Socket.Address.Storage
-        do throws(POSIX.Kernel.Socket.Error) {
-            storage = try POSIX.Kernel.Socket.Name.local(_handle.descriptor).address
+        let storage: Kernel.Socket.Address.Storage
+        do throws(Kernel.Socket.Error) {
+            storage = try Kernel.Socket.Name.local(_handle.descriptor).address
         } catch {
             throw .platform(error.code)
         }

@@ -4,7 +4,7 @@
 
     extension Socket.Error {
 
-        package init(_ failure: POSIX.Kernel.Event.Failure) {
+        package init(_ failure: Kernel.Event.Failure) {
             switch failure {
             case .left(.cancelled):
                 self = .cancelled

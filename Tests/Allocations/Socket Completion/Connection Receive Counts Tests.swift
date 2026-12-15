@@ -12,13 +12,13 @@
         @Test
         func `Connection.receive gives a lease of the kernel's buffer without an allocation`() async throws {
             let io = try await IO<Socket.Capabilities>.completion()
-            let actor = try #require(io.runner.actor as? POSIX.Kernel.Completion.Actor)
+            let actor = try #require(io.runner.actor as? Kernel.Completion.Actor)
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let client = try await Socket.TCP.Connection.connect(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: try await listener.port()),
+                to: Kernel.Socket.Address.IPv4.loopback(port: try await listener.port()),
                 io: io
             )
             let server = try await listener.accept()

@@ -27,8 +27,8 @@ extension Socket.Writer {
     }
 
     public borrowing func shutdown() throws(Socket.Error) {
-        do throws(POSIX.Kernel.Socket.Shutdown.Error) {
-            try POSIX.Kernel.Socket.Shutdown.shutdown(handle.value.descriptor, how: .write)
+        do throws(Kernel.Socket.Shutdown.Error) {
+            try Kernel.Socket.Shutdown.shutdown(handle.value.descriptor, how: .write)
         } catch {
             switch error {
             case .platform(let err): throw .platform(err.code)

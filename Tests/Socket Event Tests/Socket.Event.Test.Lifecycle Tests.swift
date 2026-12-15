@@ -10,7 +10,7 @@
         @Test
         func `owned shutdown is idempotent rejects new work and still closes handles`() async {
             let io: IO<Socket.Capabilities>
-            do throws(POSIX.Kernel.Event.Failure) {
+            do throws(Kernel.Event.Failure) {
                 io = try .events()
             } catch {
                 Issue.record("Owned events factory unavailable: \(error)")
@@ -39,9 +39,9 @@
 
         @Test
         func `caller owned runner shutdown leaves actor usable and caller controlled`() async {
-            let actor: POSIX.Kernel.Event.Actor
-            do throws(POSIX.Kernel.Event.Failure) {
-                actor = try POSIX.Kernel.Event.Actor()
+            let actor: Kernel.Event.Actor
+            do throws(Kernel.Event.Failure) {
+                actor = try Kernel.Event.Actor()
             } catch {
                 Issue.record("Caller-owned actor unavailable: \(error)")
                 return
@@ -74,10 +74,10 @@
 
     extension Socket.Event.Test {
 
-        static func stream() throws(Socket.Error) -> POSIX.Kernel.Descriptor {
-            let descriptor: POSIX.Kernel.Descriptor
-            do throws(POSIX.Kernel.Socket.Error) {
-                descriptor = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+        static func stream() throws(Socket.Error) -> Kernel.Descriptor {
+            let descriptor: Kernel.Descriptor
+            do throws(Kernel.Socket.Error) {
+                descriptor = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
             } catch {
                 throw Socket.Error(error)
             }

@@ -7,7 +7,7 @@ extension IO where Capabilities == Socket.Capabilities {
 
     @inlinable
     public func open(
-        _ fd: consuming POSIX.Kernel.Descriptor
+        _ fd: consuming Kernel.Descriptor
     ) async throws(Socket.Error) -> Socket.Handle {
         try await capabilities.open(consume fd)
     }
@@ -31,7 +31,7 @@ extension IO where Capabilities == Socket.Capabilities {
     @inlinable
     public func write(
         to handle: borrowing Socket.Handle,
-        from lease: inout POSIX.Kernel.Lease
+        from lease: inout Kernel.Lease
     ) async throws(Socket.Error) -> Cardinal {
         guard let lend = capabilities.lend else {
             return try await capabilities.write(handle, lease.span)
@@ -54,8 +54,8 @@ extension IO where Capabilities == Socket.Capabilities {
     @inlinable
     public func connect(
         _ handle: borrowing Socket.Handle,
-        to address: POSIX.Kernel.Socket.Address.Storage,
-        length: POSIX.Kernel.Socket.Address.Length
+        to address: Kernel.Socket.Address.Storage,
+        length: Kernel.Socket.Address.Length
     ) async throws(Socket.Error) {
         try await capabilities.connect(handle, address, length)
     }
@@ -64,8 +64,8 @@ extension IO where Capabilities == Socket.Capabilities {
     public func send(
         on handle: borrowing Socket.Handle,
         from bytes: Span<Byte>,
-        to address: POSIX.Kernel.Socket.Address.Storage,
-        length: POSIX.Kernel.Socket.Address.Length
+        to address: Kernel.Socket.Address.Storage,
+        length: Kernel.Socket.Address.Length
     ) async throws(Socket.Error) -> Cardinal {
         try await capabilities.send(handle, bytes, address, length)
     }
@@ -75,7 +75,7 @@ extension IO where Capabilities == Socket.Capabilities {
         on handle: borrowing Socket.Handle,
         into output: inout Span<Byte>.Output
     ) async throws(Socket.Error) -> (
-        count: Cardinal, peer: POSIX.Kernel.Socket.Address.Storage, length: POSIX.Kernel.Socket.Address.Length
+        count: Cardinal, peer: Kernel.Socket.Address.Storage, length: Kernel.Socket.Address.Length
     ) {
         try await capabilities.receive(handle, &output)
     }
@@ -83,7 +83,7 @@ extension IO where Capabilities == Socket.Capabilities {
     @inlinable
     public func lease(
         from handle: borrowing Socket.Handle
-    ) async throws(Socket.Error) -> POSIX.Kernel.Lease? {
+    ) async throws(Socket.Error) -> Kernel.Lease? {
         guard let lease = capabilities.lease else { throw .unsupported }
         return try await lease(handle)
     }

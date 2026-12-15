@@ -4,13 +4,13 @@ extension Socket {
 
     public struct Accepted: ~Copyable, Sendable {
 
-        public var descriptor: POSIX.Kernel.Descriptor
+        public var descriptor: Kernel.Descriptor
 
-        public var peer: POSIX.Kernel.Socket.Address.Storage
+        public var peer: Kernel.Socket.Address.Storage
 
         public init(
-            descriptor: consuming POSIX.Kernel.Descriptor,
-            peer: POSIX.Kernel.Socket.Address.Storage
+            descriptor: consuming Kernel.Descriptor,
+            peer: Kernel.Socket.Address.Storage
         ) {
             self.descriptor = descriptor
             self.peer = peer

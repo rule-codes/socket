@@ -26,14 +26,14 @@
         ) async throws {
             let serverIO = try IO<Socket.Capabilities>.events()
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: serverIO
             )
             let port = try await listener.port()
             async let echoed: Int = Self.echo(listener)
 
             var connection = try await Socket.TCP.Connection.connect(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
+                to: Kernel.Socket.Address.IPv4.loopback(port: port),
                 io: await strategy.makeIO()
             )
             let (started, start) = AsyncStream<Void>.makeStream()
@@ -67,7 +67,7 @@
         ) async throws {
             let peerIO = try IO<Socket.Capabilities>.events()
             let local = try await Socket.UDP.Endpoint.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: await strategy.makeIO()
             )
             let localPort = try local.port()
@@ -76,7 +76,7 @@
             var peerPort: UInt16 = 0
             for await port in ports { peerPort = port }
 
-            var connection = try await local.connect(to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: peerPort))
+            var connection = try await local.connect(to: Kernel.Socket.Address.IPv4.loopback(port: peerPort))
             let payload: [UInt8] = [0x53, 0x50, 0x4C, 0x49, 0x54]
             let (started, start) = AsyncStream<Void>.makeStream()
             let (received, sent) = try await connection.split(
@@ -138,11 +138,11 @@
             publish: AsyncStream<UInt16>.Continuation
         ) async throws(Socket.Error) -> [UInt8] {
             let endpoint = try await Socket.UDP.Endpoint.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let own = try endpoint.port()
-            let connection = try await endpoint.connect(to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port))
+            let connection = try await endpoint.connect(to: Kernel.Socket.Address.IPv4.loopback(port: port))
             publish.yield(own)
             publish.finish()
             let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: 1024, alignment: 1)

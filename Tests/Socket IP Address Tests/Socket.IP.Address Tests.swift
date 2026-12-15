@@ -20,7 +20,7 @@
         @Test
         func `IPv4 conversion preserves address and port`() {
             let ip = IETF.RFC.`791`.IPv4.Address(rawValue: 0xc000_0201)
-            let socket = POSIX.Kernel.Socket.Address.IPv4(ip: ip, port: 443)
+            let socket = Kernel.Socket.Address.IPv4(ip: ip, port: 443)
 
             #expect(socket.ip == ip)
             #expect(socket.port == 443)
@@ -29,7 +29,7 @@
         @Test
         func `IPv6 conversion preserves address and metadata`() {
             let ip = IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 1, 2, 3, 4, 5)
-            let socket = POSIX.Kernel.Socket.Address.IPv6(
+            let socket = Kernel.Socket.Address.IPv6(
                 ip: ip,
                 port: 8443,
                 flowInfo: 7,
@@ -52,7 +52,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: serverIO
                 )
                 port = try await listener.port()
@@ -61,7 +61,7 @@
                 return
             }
 
-            let accepted = Task { () -> POSIX.Kernel.Socket.Address.Family? in
+            let accepted = Task { () -> Kernel.Socket.Address.Family? in
                 do throws(Socket.Error) {
                     return try await acceptAndClose(listener)
                 } catch {
@@ -91,7 +91,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv6.loopback(port: 0),
                     io: serverIO
                 )
                 port = try await listener.port()
@@ -100,7 +100,7 @@
                 return
             }
 
-            let accepted = Task { () -> POSIX.Kernel.Socket.Address.Family? in
+            let accepted = Task { () -> Kernel.Socket.Address.Family? in
                 do throws(Socket.Error) {
                     return try await acceptAndClose(listener)
                 } catch {
@@ -125,7 +125,7 @@
 
     private func acceptAndClose(
         _ listener: Socket.TCP.Listener
-    ) async throws(Socket.Error) -> POSIX.Kernel.Socket.Address.Family {
+    ) async throws(Socket.Error) -> Kernel.Socket.Address.Family {
         let connection = try await listener.accept()
         let family = connection.peer.family
         await connection.close()

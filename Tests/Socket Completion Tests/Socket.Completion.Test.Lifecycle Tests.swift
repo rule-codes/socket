@@ -39,9 +39,9 @@
 
         @Test
         func `caller owned runner shutdown leaves actor usable and caller controlled`() async {
-            let actor: POSIX.Kernel.Completion.Actor
-            do throws(POSIX.Kernel.Completion.Error) {
-                actor = try POSIX.Kernel.Completion.Actor()
+            let actor: Kernel.Completion.Actor
+            do throws(Kernel.Completion.Error) {
+                actor = try Kernel.Completion.Actor()
             } catch {
                 Issue.record("Caller-owned actor unavailable: \(error)")
                 return
@@ -74,10 +74,10 @@
 
     extension Socket.Completion.Test {
 
-        static func stream() throws(Socket.Error) -> POSIX.Kernel.Descriptor {
-            let descriptor: POSIX.Kernel.Descriptor
-            do throws(POSIX.Kernel.Socket.Error) {
-                descriptor = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+        static func stream() throws(Socket.Error) -> Kernel.Descriptor {
+            let descriptor: Kernel.Descriptor
+            do throws(Kernel.Socket.Error) {
+                descriptor = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
             } catch {
                 throw Socket.Error(error)
             }

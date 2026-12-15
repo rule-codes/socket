@@ -22,7 +22,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -71,10 +71,10 @@
                 group.addTask {
                     do throws(Socket.Error) {
                         let connection = try await Socket.TCP.Connection.connect(
-                            to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
+                            to: Kernel.Socket.Address.IPv4.loopback(port: port),
                             io: io
                         )
-                        do throws(POSIX.Kernel.Socket.Error) {
+                        do throws(Kernel.Socket.Error) {
                             try ISO.`9945`.Kernel.Socket.Option.set(
                                 connection.handle.descriptor,
                                 level: .socket,
@@ -153,7 +153,7 @@
             let port: UInt16
             do throws(Socket.Error) {
                 listener = try await Socket.TCP.Listener.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv6.loopback(port: 0),
                     io: io
                 )
                 port = try await listener.port()
@@ -199,7 +199,7 @@
                 group.addTask {
                     do throws(Socket.Error) {
                         let connection = try await Socket.TCP.Connection.connect(
-                            to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: port),
+                            to: Kernel.Socket.Address.IPv6.loopback(port: port),
                             io: io
                         )
                         let write = UnsafeMutableRawBufferPointer.allocate(

@@ -22,11 +22,11 @@
             let serverIO = IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial))
             let clientIO = IO<Socket.Capabilities>.blocking()
             let server = try await Socket.UDP.Endpoint.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: serverIO
             )
             let client = try await Socket.UDP.Endpoint.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: clientIO
             )
             let serverPort = try server.port()
@@ -39,7 +39,7 @@
             let sendSpan = unsafe Span<Byte>(_unsafeBytes: UnsafeRawBufferPointer(sendPtr))
             let sent = try await client.send(
                 sendSpan,
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: serverPort)
+                to: Kernel.Socket.Address.IPv4.loopback(port: serverPort)
             )
             #expect(Int(bitPattern: sent) == payload.count, "Client sent the whole datagram.")
 
@@ -77,11 +77,11 @@
             let serverIO = IO<Socket.Capabilities>.blocking(on: Thread.Executor(mode: .serial))
             let clientIO = IO<Socket.Capabilities>.blocking()
             let server = try await Socket.UDP.Endpoint.bound(
-                to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv6.loopback(port: 0),
                 io: serverIO
             )
             let client = try await Socket.UDP.Endpoint.bound(
-                to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv6.loopback(port: 0),
                 io: clientIO
             )
             let serverPort = try server.port()
@@ -94,7 +94,7 @@
             let sendSpan = unsafe Span<Byte>(_unsafeBytes: UnsafeRawBufferPointer(sendPtr))
             let sent = try await client.send(
                 sendSpan,
-                to: POSIX.Kernel.Socket.Address.IPv6.loopback(port: serverPort)
+                to: Kernel.Socket.Address.IPv6.loopback(port: serverPort)
             )
             #expect(Int(bitPattern: sent) == payload.count, "Client sent the whole datagram.")
 

@@ -12,7 +12,7 @@
         @Test
         func `event UDP preserves payload and exact sender identity`() async {
             let io: IO<Socket.Capabilities>
-            do throws(POSIX.Kernel.Event.Failure) {
+            do throws(Kernel.Event.Failure) {
                 io = try .events()
             } catch {
                 Issue.record("Owned events factory unavailable: \(error)")
@@ -21,11 +21,11 @@
 
             do throws(Socket.Error) {
                 let server = try await Socket.UDP.Endpoint.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 let client = try await Socket.UDP.Endpoint.bound(
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                    to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                     io: io
                 )
                 let serverPort = try server.port()
@@ -42,7 +42,7 @@
                 }
                 let sent = unsafe try await client.send(
                     UnsafeRawBufferPointer(send),
-                    to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: serverPort)
+                    to: Kernel.Socket.Address.IPv4.loopback(port: serverPort)
                 )
                 #expect(sent == payload.count)
 

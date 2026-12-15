@@ -27,22 +27,22 @@
 
         borrowing func send(
             _ buffer: UnsafeRawBufferPointer,
-            to peer: POSIX.Kernel.Socket.Address.Storage,
-            length: POSIX.Kernel.Socket.Address.Length
+            to peer: Kernel.Socket.Address.Storage,
+            length: Kernel.Socket.Address.Length
         ) async throws(Socket.Error) -> Int {
             try await Int(bitPattern: send(unsafe Span<Byte>(_unsafeBytes: buffer), to: peer, length: length))
         }
 
         borrowing func send(
             _ buffer: UnsafeRawBufferPointer,
-            to address: POSIX.Kernel.Socket.Address.IPv4
+            to address: Kernel.Socket.Address.IPv4
         ) async throws(Socket.Error) -> Int {
             try await Int(bitPattern: send(unsafe Span<Byte>(_unsafeBytes: buffer), to: address))
         }
 
         borrowing func send(
             _ buffer: UnsafeRawBufferPointer,
-            to address: POSIX.Kernel.Socket.Address.IPv6
+            to address: Kernel.Socket.Address.IPv6
         ) async throws(Socket.Error) -> Int {
             try await Int(bitPattern: send(unsafe Span<Byte>(_unsafeBytes: buffer), to: address))
         }
@@ -50,7 +50,7 @@
         borrowing func receive(
             into buffer: UnsafeMutableRawBufferPointer
         ) async throws(Socket.Error) -> (
-            count: Int, peer: POSIX.Kernel.Socket.Address.Storage, length: POSIX.Kernel.Socket.Address.Length
+            count: Int, peer: Kernel.Socket.Address.Storage, length: Kernel.Socket.Address.Length
         ) {
             var output = unsafe Span<Byte>.Output(
                 buffer: buffer.assumingMemoryBound(to: Byte.self),

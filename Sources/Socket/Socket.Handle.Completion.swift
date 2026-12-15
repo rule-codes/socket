@@ -7,11 +7,11 @@
         // REASON: the completion backend touches it only on the completion actor, whose executor is the one loop thread.
         public final class Completion: @unchecked Sendable {
 
-            package var accept: POSIX.Kernel.Completion.Actor.Series?
+            package var accept: Kernel.Completion.Actor.Series?
 
-            package var receive: POSIX.Kernel.Completion.Actor.Series?
+            package var receive: Kernel.Completion.Actor.Series?
 
-            package var rest: POSIX.Kernel.Lease?
+            package var rest: Kernel.Lease?
 
             package var offset = 0
 

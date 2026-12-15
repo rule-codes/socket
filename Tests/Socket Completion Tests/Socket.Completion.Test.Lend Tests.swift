@@ -28,19 +28,19 @@
             _ size: Int,
             threshold: Memory.Address.Count
         ) async throws -> (sent: Int, received: [Byte], message: [Byte], notices: Cardinal) {
-            let actor = try POSIX.Kernel.Completion.Actor()
-            let group = POSIX.Kernel.Completion.Buffer.Group(1)
+            let actor = try Kernel.Completion.Actor()
+            let group = Kernel.Completion.Buffer.Group(1)
             try await actor.provide(group: group, count: 16, size: 16_384)
             await actor.pool(count: 1, size: Memory.Address.Count(UInt(size)))
             let io = IO<Socket.Capabilities>.completion(on: actor, group: group, threshold: threshold)
 
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let port = try await listener.port()
             let client = try await Socket.TCP.Connection.connect(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port),
+                to: Kernel.Socket.Address.IPv4.loopback(port: port),
                 io: io
             )
             let server = try await listener.accept(io: io)

@@ -1,11 +1,11 @@
 #if Completion
     public import IO
-    public import Kernel
     public import Socket
     internal import Socket_Event
     internal import Thread_Event
 
     #if os(Linux)
+        public import Kernel
         public import Thread_Completion
     #endif
 
@@ -13,8 +13,8 @@
         extension IO where Capabilities == Socket.Capabilities {
 
             public static func completion(
-                on actor: POSIX.Kernel.Completion.Actor,
-                group: POSIX.Kernel.Completion.Buffer.Group,
+                on actor: Kernel.Completion.Actor,
+                group: Kernel.Completion.Buffer.Group,
                 threshold: Memory.Address.Count = 16_384
             ) -> IO<Socket.Capabilities> {
                 IO(capabilities: .completion(actor, group: group, threshold: threshold), runner: Self.Runner(actor: actor, shutdown: {}))
@@ -25,10 +25,10 @@
                 size: Memory.Address.Count = 16_384,
                 threshold: Memory.Address.Count = 16_384
             ) async throws(Socket.Error) -> IO<Socket.Capabilities> {
-                let actor: POSIX.Kernel.Completion.Actor
-                let group = POSIX.Kernel.Completion.Buffer.Group(1)
-                do throws(POSIX.Kernel.Completion.Error) {
-                    actor = try POSIX.Kernel.Completion.Actor()
+                let actor: Kernel.Completion.Actor
+                let group = Kernel.Completion.Buffer.Group(1)
+                do throws(Kernel.Completion.Error) {
+                    actor = try Kernel.Completion.Actor()
                     try await actor.provide(group: group, count: count, size: size)
                 } catch {
                     throw Socket.Error(error)
@@ -56,7 +56,7 @@
                     return try await completion()
                 } catch {}
             #endif
-            do throws(POSIX.Kernel.Event.Failure) {
+            do throws(Kernel.Event.Failure) {
                 return try events()
             } catch {
                 throw Socket.Error(error)

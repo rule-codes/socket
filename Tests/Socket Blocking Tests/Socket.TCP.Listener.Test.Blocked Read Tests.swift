@@ -18,14 +18,14 @@
             _ body: (borrowing Socket.TCP.Connection, borrowing Socket.Handle) async throws -> Result
         ) async throws -> Result {
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             let port = try await listener.port()
-            let socket = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
-            try POSIX.Kernel.Socket.Connect.connect(
+            let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+            try Kernel.Socket.Connect.connect(
                 socket,
-                address: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
+                address: Kernel.Socket.Address.IPv4.loopback(port: port)
             )
             let client = try await io.open(consume socket)
             let server = try await listener.accept()

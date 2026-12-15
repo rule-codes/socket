@@ -34,7 +34,7 @@
 
         static var available: [Self] {
             #if Completion && os(Linux)
-                guard Linux.Kernel.IO.Uring.isSupported else { return [.blocking, .events] }
+                guard Kernel.IO.Uring.isSupported else { return [.blocking, .events] }
                 return [.blocking, .events, .completion]
             #else
                 return [.blocking, .events]
@@ -66,9 +66,9 @@
             }
         #endif
 
-        private static let loop: POSIX.Kernel.Event.Actor = {
-            do throws(POSIX.Kernel.Event.Failure) {
-                return try POSIX.Kernel.Event.Actor()
+        private static let loop: Kernel.Event.Actor = {
+            do throws(Kernel.Event.Failure) {
+                return try Kernel.Event.Actor()
             } catch {
                 fatalError("The event actor for the listener tests is unavailable: \(error)")
             }
@@ -79,7 +79,7 @@
         ) async throws(Socket.Error) -> (IO<Socket.Capabilities>, Socket.TCP.Listener) {
             let io = await strategy.makeIO()
             let listener = try await Socket.TCP.Listener.bound(
-                to: POSIX.Kernel.Socket.Address.IPv4.loopback(port: 0),
+                to: Kernel.Socket.Address.IPv4.loopback(port: 0),
                 io: io
             )
             return (io, listener)
@@ -88,12 +88,12 @@
 
     extension Socket.TCP.Listener.Test {
 
-        static func client(port: UInt16) throws(Socket.Error) -> POSIX.Kernel.Descriptor {
-            do throws(POSIX.Kernel.Socket.Error) {
-                let socket = try POSIX.Kernel.Socket.Create.create(domain: .inet, kind: .stream)
-                try POSIX.Kernel.Socket.Connect.connect(
+        static func client(port: UInt16) throws(Socket.Error) -> Kernel.Descriptor {
+            do throws(Kernel.Socket.Error) {
+                let socket = try Kernel.Socket.Create.create(domain: .inet, kind: .stream)
+                try Kernel.Socket.Connect.connect(
                     socket,
-                    address: POSIX.Kernel.Socket.Address.IPv4.loopback(port: port)
+                    address: Kernel.Socket.Address.IPv4.loopback(port: port)
                 )
                 return socket
             } catch {

@@ -8,21 +8,21 @@ extension Socket {
 extension Socket.Event {
 
     package static func prepare(
-        _ descriptor: borrowing POSIX.Kernel.Descriptor
+        _ descriptor: borrowing Kernel.Descriptor
     ) throws(Socket.Error) {
-        do throws(POSIX.Kernel.File.Control.Error) {
-            try POSIX.Kernel.File.Control.set(descriptor, blocking: .disabled)
+        do throws(Kernel.File.Control.Error) {
+            try Kernel.File.Control.set(descriptor, blocking: .disabled)
         } catch {
             throw Socket.Error(error)
         }
     }
 
     package static func accept(
-        _ listener: borrowing POSIX.Kernel.Descriptor
+        _ listener: borrowing Kernel.Descriptor
     ) throws(Socket.Error) -> Socket.Accepted? {
         let result: ISO.`9945`.Kernel.Socket.Accept.Result
-        do throws(POSIX.Kernel.Socket.Error) {
-            result = try POSIX.Kernel.Socket.Accept.accept(listener)
+        do throws(Kernel.Socket.Error) {
+            result = try Kernel.Socket.Accept.accept(listener)
         } catch {
             if error.code == .EAGAIN || error.code == .EWOULDBLOCK { return nil }
             throw .platform(error.code)
@@ -31,9 +31,9 @@ extension Socket.Event {
         return Socket.Accepted(consume result)
     }
 
-    package static func close(_ descriptor: consuming POSIX.Kernel.Descriptor) {
-        do throws(POSIX.Kernel.Close.Error) {
-            try POSIX.Kernel.Close.close(consume descriptor)
+    package static func close(_ descriptor: consuming Kernel.Descriptor) {
+        do throws(Kernel.Close.Error) {
+            try Kernel.Close.close(consume descriptor)
         } catch {}
     }
 }

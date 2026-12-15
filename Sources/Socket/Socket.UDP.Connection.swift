@@ -8,13 +8,13 @@ extension Socket.UDP {
 
         public let handle: Socket.Handle
 
-        public let peer: POSIX.Kernel.Socket.Address.Storage
+        public let peer: Kernel.Socket.Address.Storage
 
         public let io: IO<Socket.Capabilities>
 
         internal init(
             handle: consuming Socket.Handle,
-            peer: POSIX.Kernel.Socket.Address.Storage,
+            peer: Kernel.Socket.Address.Storage,
             io: IO<Socket.Capabilities>
         ) {
             self.handle = handle

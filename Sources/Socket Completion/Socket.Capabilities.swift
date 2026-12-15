@@ -6,8 +6,8 @@
     extension Socket.Capabilities {
 
         internal static func completion(
-            _ actor: POSIX.Kernel.Completion.Actor,
-            group: POSIX.Kernel.Completion.Buffer.Group,
+            _ actor: Kernel.Completion.Actor,
+            group: Kernel.Completion.Buffer.Group,
             threshold: Memory.Address.Count,
             stop: Stop = Stop()
         ) -> Socket.Capabilities {
