@@ -23,6 +23,21 @@
         }
     }
 
+    extension Socket.Unix.Connection {
+
+        borrowing func read(into buffer: UnsafeMutableRawBufferPointer) async throws(Socket.Error) -> Int {
+            var output = unsafe Span<Byte>.Output(
+                buffer: buffer.assumingMemoryBound(to: Byte.self),
+                initializedCount: 0
+            )
+            return try await Int(bitPattern: read(into: &output))
+        }
+
+        borrowing func write(from buffer: UnsafeRawBufferPointer) async throws(Socket.Error) -> Int {
+            try await Int(bitPattern: write(from: unsafe Span<Byte>(_unsafeBytes: buffer)))
+        }
+    }
+
     extension Socket.UDP.Endpoint {
 
         borrowing func send(
