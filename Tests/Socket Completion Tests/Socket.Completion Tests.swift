@@ -1,4 +1,5 @@
 #if Completion && os(Linux)
+    import Kernel
     import Linux_Kernel
     import Testing
 
