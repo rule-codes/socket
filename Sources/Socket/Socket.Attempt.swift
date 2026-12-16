@@ -11,6 +11,17 @@
 
     extension Socket.Attempt {
 
+        package static func prepare(_ descriptor: borrowing Kernel.Descriptor) throws(Socket.Failure) {
+            do throws(Kernel.File.Control.Error) {
+                try Kernel.File.Control.set(descriptor, blocking: .disabled)
+            } catch {
+                switch error {
+                case .handle: throw .right(.invalidDescriptor)
+                case .platform(let error): throw .right(.platform(error.code))
+                }
+            }
+        }
+
         package static func read(
             _ descriptor: borrowing Kernel.Descriptor,
             into output: inout OutputSpan<Byte>

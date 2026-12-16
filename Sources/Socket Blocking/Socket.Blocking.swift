@@ -12,14 +12,7 @@
 
             init(_ descriptor: consuming Kernel.Descriptor, waiters: Waiters, timeout: Duration?) throws(Failure) {
                 guard waiters.isOpen else { throw .left(.shutdown) }
-                do throws(Kernel.File.Control.Error) {
-                    try Kernel.File.Control.set(descriptor, blocking: .disabled)
-                } catch {
-                    switch error {
-                    case .handle: throw .right(.invalidDescriptor)
-                    case .platform(let error): throw .right(.platform(error.code))
-                    }
-                }
+                try Attempt.prepare(descriptor)
                 self.descriptor = descriptor
                 self.waiters = waiters
                 self.timeout = timeout

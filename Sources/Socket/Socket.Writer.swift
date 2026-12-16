@@ -2,7 +2,9 @@
     public import Byte
     import Cardinal
     import IO
+    public import Kernel
     public import Stream
+    public import Thread_Lease
 
     extension Socket {
 
@@ -32,6 +34,15 @@
 
         public consuming func close() async {
             await half.close()
+        }
+    }
+
+    extension Socket.Writer {
+
+        public mutating func write(_ lease: inout Kernel.Lease) async throws(Socket.Failure) {
+            guard let lend = half.io.capabilities.lend, lease.count > 0 else { return try await write(lease.span) }
+            let count = try await lend(half.handle, &lease)
+            try await write(lease.span.extracting(droppingFirst: Int(clamping: count)))
         }
     }
 #endif

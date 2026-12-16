@@ -3,6 +3,7 @@
     public import Cardinal
     public import Kernel
     public import Kernel_Event
+    public import Thread_Lease
 
     extension Socket {
 
@@ -29,6 +30,10 @@
 
             public let close: @Sendable (consuming Handle) async -> Void
 
+            public let lease: (@Sendable (Handle) async throws(Failure) -> sending Kernel.Lease?)?
+
+            public let lend: (@Sendable (Handle, inout Kernel.Lease) async throws(Failure) -> Cardinal)?
+
             public init(
                 open: @escaping @Sendable (consuming Kernel.Descriptor, Kernel.Event.Interest) async throws(Failure) -> Handle,
                 connect: @escaping @Sendable (Handle, Address) async throws(Failure) -> Void,
@@ -39,7 +44,9 @@
                 send: @escaping @Sendable (Handle, Span<Byte>, Address) async throws(Failure) -> Cardinal,
                 address: @escaping @Sendable (Handle) throws(Failure) -> Address?,
                 end: @escaping @Sendable (Handle, Kernel.Socket.Shutdown.How) -> Void,
-                close: @escaping @Sendable (consuming Handle) async -> Void
+                close: @escaping @Sendable (consuming Handle) async -> Void,
+                lease: (@Sendable (Handle) async throws(Failure) -> sending Kernel.Lease?)? = nil,
+                lend: (@Sendable (Handle, inout Kernel.Lease) async throws(Failure) -> Cardinal)? = nil
             ) {
                 self.open = open
                 self.connect = connect
@@ -51,6 +58,8 @@
                 self.address = address
                 self.end = end
                 self.close = close
+                self.lease = lease
+                self.lend = lend
             }
         }
     }

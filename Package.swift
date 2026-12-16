@@ -14,11 +14,13 @@ let package = Package(
     products: [
         .library(name: "Socket", targets: ["Socket"]),
         .library(name: "Socket Blocking", targets: ["Socket Blocking"]),
+        .library(name: "Socket Completion", targets: ["Socket Completion"]),
         .library(name: "Socket Event", targets: ["Socket Event"]),
         .library(name: "Socket IP Address", targets: ["Socket IP Address"]),
     ],
     traits: [
         .trait(name: "Blocking", description: "Socket Blocking: IO.blocking(), sockets that wait on a thread per waiting call"),
+        .trait(name: "Completion", description: "Socket Completion: IO.completion(), sockets over io_uring on Linux, with leases of the kernel's own buffers"),
         .trait(name: "Event", description: "Socket Event: IO.events(), sockets that wait for readiness on Kernel.Event.Actor (kqueue, epoll)"),
         .trait(name: "IPAddress", description: "Socket IP Address: a socket address from an IP address and a port, and back"),
     ],
@@ -37,9 +39,10 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iterator", branch: "main"),
         .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
         .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main"),
         .package(url: "https://github.com/rule-codes/pair", branch: "main"),
         .package(url: "https://github.com/rule-codes/stream", branch: "main"),
-        .package(url: "https://github.com/rule-codes/thread", branch: "main", traits: ["Event"]),
+        .package(url: "https://github.com/rule-codes/thread", branch: "main", traits: ["Event", "Lease", .trait(name: "Completion", condition: .when(traits: ["Completion"]))]),
     ],
     targets: [
         .target(
@@ -55,6 +58,23 @@ let package = Package(
                 .product(name: "Pair", package: "pair"),
                 .product(name: "Stream", package: "stream"),
                 .product(name: "Thread Event", package: "thread"),
+                .product(name: "Thread Lease", package: "thread"),
+            ]
+        ),
+        .target(
+            name: "Socket Completion",
+            dependencies: [
+                .target(name: "Socket"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "IO", package: "io"),
+                .product(name: "Kernel", package: "kernel"),
+                .product(name: "Kernel Completion", package: "kernel"),
+                .product(name: "Kernel Event", package: "kernel"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Thread Completion", package: "thread"),
+                .product(name: "Thread Event", package: "thread"),
+                .product(name: "Thread Lease", package: "thread"),
             ]
         ),
         .target(
@@ -93,17 +113,23 @@ let package = Package(
             dependencies: [
                 .target(name: "Socket"),
                 .target(name: "Socket Blocking"),
+                .target(name: "Socket Completion"),
                 .target(name: "Socket Event"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .product(name: "IO", package: "io"),
                 .product(name: "Kernel", package: "kernel"),
+                .product(name: "Kernel Completion", package: "kernel"),
                 .product(name: "Kernel Event", package: "kernel"),
+                .product(name: "Memory", package: "memory"),
                 .product(name: "Pair", package: "pair"),
                 .product(name: "Stream", package: "stream"),
                 .product(name: "Stream Test Support", package: "stream"),
                 .product(name: "Thread", package: "thread"),
+                .product(name: "Thread Completion", package: "thread"),
                 .product(name: "Thread Event", package: "thread"),
+                .product(name: "Thread Lease", package: "thread"),
             ]
         ),
         .testTarget(

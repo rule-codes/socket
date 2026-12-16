@@ -8,6 +8,7 @@ A stream says in what order bytes come and how they end. An `IO<Socket.Capabilit
 
 - `Socket Event`, trait `Event`: `IO.events(on:)` and `IO.events()` wait for readiness on `Kernel.Event.Actor` of rule-codes/thread (kqueue, epoll). Use `.events(on: .shared())` when you have no reason to choose.
 - `Socket Blocking`, trait `Blocking`: `IO.blocking()` uses one thread per waiting call and keeps the thread for the next call. It suits a program with few sockets. Its `timeout` limits each wait.
+- `Socket Completion`, trait `Completion`, Linux: `IO.completion(buffers:size:threshold:)` and `IO.completion(on:threshold:)` work through io_uring on `Kernel.Completion.Actor` of rule-codes/thread. Reads and accepts come from multishot series, into buffers that the kernel picks from the actor's own; an actor without such buffers waits for readiness through the ring instead. Writes, sends, connects and datagrams try the call on the caller's thread and wait for readiness through the ring.
 
 A back end of your own is a `Socket.Capabilities` with your closures; a test replaces one operation in the same way. A `Socket.Handle` holds whatever the back end opened, and goes back only to the `IO` that opened it.
 
@@ -25,6 +26,8 @@ A back end of your own is a `Socket.Capabilities` with your closures; a test rep
 - No socket reaches a program that a child process executes.
 - An operation tries its system call on the caller's thread and goes to the back end only to wait, so a ready socket costs no switch of thread. `io.run` lends the back end's actor to a body.
 - An `IO` that made its own actor or threads (`IO.events()`, `IO.blocking()`) ends them with `io.runner.shutdown()`: its waits throw `shutdown`, it opens nothing more, and its sockets still close. `IO.events(on:)` leaves the actor to its owner.
+- `Socket.Reader.lease()` gives the buffer that the kernel wrote, without a copy, and nil at the end; the buffer goes back to the ring when the lease is dropped. `Socket.Writer.write(_: inout Kernel.Lease)` sends a lease from its own memory, without a copy, from `threshold` bytes on (16 KiB by default); when it returns, the kernel no longer reads the lease. Only `IO.completion` lends buffers: on another back end `lease()` throws `ENOTSUP`, and `write` copies.
+- On the completion back end a cancelled read is safe, since the caller's memory is never lent to the kernel. When the kernel's buffers run out, a read takes its bytes from the socket itself, in order. Closing the reader gives its buffers back at once, also while the writer still writes. Every socket keeps its actor alive.
 - On Windows the package is empty.
 
 Class: composition.
@@ -40,12 +43,14 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `Socket` (library)
 - `Socket Blocking` (library)
+- `Socket Completion` (library)
 - `Socket Event` (library)
 - `Socket IP Address` (library)
 
 ## Traits
 
 - `Blocking`: Socket Blocking: IO.blocking(), sockets that wait on a thread per waiting call
+- `Completion`: Socket Completion: IO.completion(), sockets over io_uring on Linux, with leases of the kernel's own buffers
 - `Event`: Socket Event: IO.events(), sockets that wait for readiness on Kernel.Event.Actor (kqueue, epoll)
 - `IPAddress`: Socket IP Address: a socket address from an IP address and a port, and back
 
