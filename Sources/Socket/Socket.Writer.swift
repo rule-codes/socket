@@ -1,6 +1,7 @@
 #if !os(Windows)
     public import Byte
     public import Stream
+    import Kernel_Event
     import Thread_Event
     import Thread_Event_Stream
 

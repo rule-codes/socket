@@ -116,6 +116,46 @@
             #expect(got.bytes == [Byte(bitPattern: 3)])
         }
 
+        static func closed(on events: Kernel.Event.Actor) async throws -> Socket.Address {
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: events)
+            let address = try #require(try listener.address)
+            await listener.close()
+            return address
+        }
+
+        @Test
+        func `the first address that answers wins, also when one refuses and one is silent`() async throws {
+            let events = try Kernel.Event.Actor.shared()
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: events)
+            let good = try #require(try listener.address)
+            let silent = Socket.Address.ipv4(.init(address: UInt32(0xC000_0201).bigEndian, port: 9))
+            let addresses = [try await Self.closed(on: events), silent, good]
+            let start = ContinuousClock.now
+            var client = try await Socket.connect(toFirstOf: addresses, delay: .milliseconds(50), on: events)
+            #expect(ContinuousClock.now - start < .seconds(5))
+            try await client.writer.write([Byte(bitPattern: 3)].span)
+            var accepted = try await listener.accept()
+            #expect(try await Stream.Laws.read(once: &accepted.connection.reader, maximum: 8).bytes == [Byte(bitPattern: 3)])
+        }
+
+        @Test
+        func `when no address answers, the failure of each one is told`() async throws {
+            let events = try Kernel.Event.Actor.shared()
+            let addresses = [try await Self.closed(on: events), try await Self.closed(on: events)]
+            do throws(Socket.Unreachable) {
+                _ = try await Socket.connect(toFirstOf: addresses, on: events)
+                Issue.record("connected")
+            } catch {
+                #expect(error.attempts.map(\.failure) == [.right(.platform(.ECONNREFUSED)), .right(.platform(.ECONNREFUSED))])
+            }
+            do throws(Socket.Unreachable) {
+                _ = try await Socket.connect(toFirstOf: [], on: events)
+                Issue.record("connected")
+            } catch {
+                #expect(error.attempts.isEmpty)
+            }
+        }
+
         @Test
         func `several tasks accept on one listener, each connection once`() async throws {
             let events = try Kernel.Event.Actor.shared()
