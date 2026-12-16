@@ -9,6 +9,10 @@
             IO(capabilities: .events(actor), runner: Runner(actor: actor, shutdown: {}))
         }
 
+        public static func platform() throws(Socket.Failure) -> IO<Socket.Capabilities> {
+            .events(on: try .shared())
+        }
+
         public static func events() throws(Socket.Failure) -> IO<Socket.Capabilities> {
             let actor = try Kernel.Event.Actor()
             return IO(capabilities: .events(actor), runner: Runner(actor: actor, shutdown: { await actor.shutdown() }))

@@ -6,7 +6,7 @@ Use this package when you want TCP, UDP or Unix sockets from async Swift code on
 
 A stream says in what order bytes come and how they end. An `IO<Socket.Capabilities>` says how they move: it holds each system operation as a closure, and the actor of its back end. `Socket` names no back end; each is a product of its own.
 
-- `Socket Event`, trait `Event`: `IO.events(on:)` and `IO.events()` wait for readiness on `Kernel.Event.Actor` of rule-codes/thread (kqueue, epoll). Use `.events(on: .shared())` when you have no reason to choose.
+- `Socket Event`, trait `Event`: `IO.events(on:)` and `IO.events()` wait for readiness on `Kernel.Event.Actor` of rule-codes/thread (kqueue, epoll). `IO.platform()` gives `.events(on: .shared())`: use it when you have no reason to choose. On Linux, events beat io_uring in every form of `Socket Load Tests` (one connection from a task of its own, lent through `io.run`, and 64 connections at once), so the platform's choice is events there too.
 - `Socket Blocking`, trait `Blocking`: `IO.blocking()` uses one thread per waiting call and keeps the thread for the next call. It suits a program with few sockets. Its `timeout` limits each wait.
 - `Socket Completion`, trait `Completion`, Linux: `IO.completion(buffers:size:threshold:)` and `IO.completion(on:threshold:)` work through io_uring on `Kernel.Completion.Actor` of rule-codes/thread. Reads and accepts come from multishot series, into buffers that the kernel picks from the actor's own; an actor without such buffers waits for readiness through the ring instead. Writes, sends, connects and datagrams try the call on the caller's thread and wait for readiness through the ring.
 

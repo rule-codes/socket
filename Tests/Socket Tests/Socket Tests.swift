@@ -53,7 +53,7 @@
             var io: IO<Socket.Capabilities> {
                 get async throws(Socket.Failure) {
                     switch self {
-                    case .events: return .events(on: try .shared())
+                    case .events: return try .platform()
                     case .blocking: return `Socket Tests`.blocking
 
                     #if Completion && os(Linux)
