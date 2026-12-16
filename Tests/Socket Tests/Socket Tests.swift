@@ -1,23 +1,44 @@
-#if !os(Windows)
+#if Event && Blocking && !os(Windows)
     import Byte
     import Clock_Concurrency
+    import IO
     import Kernel
     import Kernel_Event
     import Pair
     import Socket
+    import Socket_Blocking
+    import Socket_Event
     import Stream
     import Stream_Test_Support
     import Testing
+    import Thread
+    import Thread_Event
 
     @Suite(.timeLimit(.minutes(1)))
     struct `Socket Tests` {
+        static let blocking = IO<Socket.Capabilities>.blocking()
+
+        enum Backend: CaseIterable, Sendable {
+            case events
+            case blocking
+
+            var io: IO<Socket.Capabilities> {
+                get throws(Socket.Failure) {
+                    switch self {
+                    case .events: .events(on: try .shared())
+                    case .blocking: `Socket Tests`.blocking
+                    }
+                }
+            }
+        }
+
         typealias Pair = Stream.Laws.Pair<Socket.Reader, Socket.Writer>
 
-        static func tcp() async throws(Socket.Failure) -> Pair {
-            let events = try Kernel.Event.Actor.shared()
-            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: events)
+        static func tcp(_ backend: Backend) async throws(Socket.Failure) -> Pair {
+            let io = try backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
             guard let address = try listener.address else { throw .right(.notConnected) }
-            let first = try await Socket.connect(to: address, on: events)
+            let first = try await Socket.connect(to: address, io: io)
             let second = try await listener.accept()
             await listener.close()
             return Pair(first: first, second: second.connection)
@@ -31,8 +52,8 @@
             }
         }
 
-        static func pair() async throws(Socket.Failure) -> Pair {
-            let pair = try await Socket.pair(on: Kernel.Event.Actor.shared())
+        static func pair(_ backend: Backend) async throws(Socket.Failure) -> Pair {
+            let pair = try await Socket.pair(io: backend.io)
             return Pair(first: pair.first, second: pair.second)
         }
 
@@ -48,118 +69,118 @@
             static let unixRefuses = true
         #endif
 
-        @Test
-        func `TCP keeps every law of a stream`() async {
-            let violations = await Stream.Laws.violations(traits: Self.traits(refuses: Self.tcpRefuses), of: Self.tcp)
+        @Test(arguments: Backend.allCases)
+        func `TCP keeps every law of a stream`(on backend: Backend) async {
+            let violations = await Stream.Laws.violations(traits: Self.traits(refuses: Self.tcpRefuses), of: { () async throws(Socket.Failure) in try await Self.tcp(backend) })
             #expect(violations.isEmpty, "\(violations)")
         }
 
-        @Test
-        func `a pair keeps every law of a stream`() async {
-            let violations = await Stream.Laws.violations(traits: Self.traits(refuses: Self.unixRefuses), of: Self.pair)
+        @Test(arguments: Backend.allCases)
+        func `a pair keeps every law of a stream`(on backend: Backend) async {
+            let violations = await Stream.Laws.violations(traits: Self.traits(refuses: Self.unixRefuses), of: { () async throws(Socket.Failure) in try await Self.pair(backend) })
             #expect(violations.isEmpty, "\(violations)")
         }
 
-        @Test
-        func `IPv6 connects and gives the peer's address`() async throws {
-            let events = try Kernel.Event.Actor.shared()
-            let listener = try await Socket.Listener(on: .ipv6(.loopback(port: 0)), events: events)
+        @Test(arguments: Backend.allCases)
+        func `IPv6 connects and gives the peer's address`(on backend: Backend) async throws {
+            let io = try backend.io
+            let listener = try await Socket.Listener(on: .ipv6(.loopback(port: 0)), io: io)
             let address = try #require(try listener.address)
-            let client = try await Socket.connect(to: address, on: events)
+            let client = try await Socket.connect(to: address, io: io)
             let accepted = try await listener.accept()
             #expect(accepted.peer?.family == .inet6)
             await client.close()
         }
 
-        @Test
-        func `a Unix path connects, and its file stays until it is removed`() async throws {
-            let events = try Kernel.Event.Actor.shared()
+        @Test(arguments: Backend.allCases)
+        func `a Unix path connects, and its file stays until it is removed`(on backend: Backend) async throws {
+            let io = try backend.io
             let path = "/tmp/socket-\(UInt64.random(in: 0 ... .max))"
             let address = Socket.Address.unix(try Kernel.Socket.Address.Unix(path: path))
-            let listener = try await Socket.Listener(on: address, events: events)
-            var client = try await Socket.connect(to: address, on: events)
+            let listener = try await Socket.Listener(on: address, io: io)
+            var client = try await Socket.connect(to: address, io: io)
             var accepted = try await listener.accept()
             try await client.writer.write([Byte(bitPattern: 9)].span)
             let got = try await Stream.Laws.read(once: &accepted.connection.reader, maximum: 8)
             #expect(got.bytes == [Byte(bitPattern: 9)])
             await listener.close()
             await #expect(throws: Socket.Failure.right(.platform(.EADDRINUSE))) {
-                _ = try await Socket.Listener(on: address, events: events)
+                _ = try await Socket.Listener(on: address, io: io)
             }
         }
 
-        @Test
-        func `a port where nobody listens refuses`() async throws {
-            let events = try Kernel.Event.Actor.shared()
-            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: events)
+        @Test(arguments: Backend.allCases)
+        func `a port where nobody listens refuses`(on backend: Backend) async throws {
+            let io = try backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
             let address = try #require(try listener.address)
             await listener.close()
             await #expect(throws: Socket.Failure.right(.platform(.ECONNREFUSED))) {
-                _ = try await Socket.connect(to: address, on: events)
+                _ = try await Socket.connect(to: address, io: io)
             }
         }
 
-        @Test
-        func `a cancelled accept throws, and the next accept gets the connection`() async throws {
-            let events = try Kernel.Event.Actor.shared()
-            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: events)
+        @Test(arguments: Backend.allCases)
+        func `a cancelled accept throws, and the next accept gets the connection`(on backend: Backend) async throws {
+            let io = try backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
             let address = try #require(try listener.address)
             await #expect(throws: Clock.Interruption<Socket.Failure>.expired(.left(.cancelled))) {
                 try await ContinuousClock().within(.milliseconds(20)) { () async throws(Socket.Failure) in
                     _ = try await listener.accept()
                 }
             }
-            var client = try await Socket.connect(to: address, on: events)
+            var client = try await Socket.connect(to: address, io: io)
             try await client.writer.write([Byte(bitPattern: 3)].span)
             var accepted = try await listener.accept()
             let got = try await Stream.Laws.read(once: &accepted.connection.reader, maximum: 8)
             #expect(got.bytes == [Byte(bitPattern: 3)])
         }
 
-        static func closed(on events: Kernel.Event.Actor) async throws -> Socket.Address {
-            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: events)
+        static func closed(io: IO<Socket.Capabilities>) async throws -> Socket.Address {
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
             let address = try #require(try listener.address)
             await listener.close()
             return address
         }
 
-        @Test
-        func `the first address that answers wins, also when one refuses and one is silent`() async throws {
-            let events = try Kernel.Event.Actor.shared()
-            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: events)
+        @Test(arguments: Backend.allCases)
+        func `the first address that answers wins, also when one refuses and one is silent`(on backend: Backend) async throws {
+            let io = try backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
             let good = try #require(try listener.address)
             let silent = Socket.Address.ipv4(.init(address: UInt32(0xC000_0201).bigEndian, port: 9))
-            let addresses = [try await Self.closed(on: events), silent, good]
+            let addresses = [try await Self.closed(io: io), silent, good]
             let start = ContinuousClock.now
-            var client = try await Socket.connect(toFirstOf: addresses, delay: .milliseconds(50), on: events)
+            var client = try await Socket.connect(toFirstOf: addresses, delay: .milliseconds(50), io: io)
             #expect(ContinuousClock.now - start < .seconds(5))
             try await client.writer.write([Byte(bitPattern: 3)].span)
             var accepted = try await listener.accept()
             #expect(try await Stream.Laws.read(once: &accepted.connection.reader, maximum: 8).bytes == [Byte(bitPattern: 3)])
         }
 
-        @Test
-        func `when no address answers, the failure of each one is told`() async throws {
-            let events = try Kernel.Event.Actor.shared()
-            let addresses = [try await Self.closed(on: events), try await Self.closed(on: events)]
+        @Test(arguments: Backend.allCases)
+        func `when no address answers, the failure of each one is told`(on backend: Backend) async throws {
+            let io = try backend.io
+            let addresses = [try await Self.closed(io: io), try await Self.closed(io: io)]
             do throws(Socket.Unreachable) {
-                _ = try await Socket.connect(toFirstOf: addresses, on: events)
+                _ = try await Socket.connect(toFirstOf: addresses, io: io)
                 Issue.record("connected")
             } catch {
                 #expect(error.attempts.map(\.failure) == [.right(.platform(.ECONNREFUSED)), .right(.platform(.ECONNREFUSED))])
             }
             do throws(Socket.Unreachable) {
-                _ = try await Socket.connect(toFirstOf: [], on: events)
+                _ = try await Socket.connect(toFirstOf: [], io: io)
                 Issue.record("connected")
             } catch {
                 #expect(error.attempts.isEmpty)
             }
         }
 
-        @Test
-        func `several tasks accept on one listener, each connection once`() async throws {
-            let events = try Kernel.Event.Actor.shared()
-            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: events)
+        @Test(arguments: Backend.allCases)
+        func `several tasks accept on one listener, each connection once`(on backend: Backend) async throws {
+            let io = try backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
             let address = try #require(try listener.address)
             let total = try await withThrowingTaskGroup(of: Int.self) { group in
                 for _ in 0..<4 {
@@ -174,7 +195,7 @@
                 }
                 for index in 0..<100 {
                     group.addTask {
-                        let client = try await Socket.connect(to: address, on: events)
+                        let client = try await Socket.connect(to: address, io: io)
                         try await client.writer.finish([Byte(bitPattern: UInt8(index))].span, ())
                         return 0
                     }
@@ -184,11 +205,11 @@
             #expect(total == 4950)
         }
 
-        @Test
-        func `a datagram arrives whole, empty, or cut to the room, and says which`() async throws {
-            let events = try Kernel.Event.Actor.shared()
-            let one = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), events: events)
-            let other = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), events: events)
+        @Test(arguments: Backend.allCases)
+        func `a datagram arrives whole, empty, or cut to the room, and says which`(on backend: Backend) async throws {
+            let io = try backend.io
+            let one = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io)
+            let other = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io)
             let address = try #require(try other.address)
             for (sent, received, cut) in [(3, 3, false), (0, 0, false), (9, 4, true)] {
                 try await one.send([Byte](repeating: Byte(bitPattern: 1), count: sent).span, to: address)
@@ -201,6 +222,128 @@
                 #expect(got.isTruncated == cut)
                 #expect(got.peer?.family == .inet)
             }
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `a connected endpoint sends without an address and hears only its peer`(on backend: Backend) async throws {
+            let io = try backend.io
+            let server = try await Socket.Endpoint(on: .ipv6(.loopback(port: 0)), io: io)
+            let stranger = try await Socket.Endpoint(on: .ipv6(.loopback(port: 0)), io: io)
+            let client = try await Socket.Endpoint(to: #require(try server.address), io: io)
+            let address = try #require(try client.address)
+            try await stranger.send([Byte(bitPattern: 9)].span, to: address)
+            try await client.send([Byte(bitPattern: 1)].span)
+            let request = try await Self.receive(server)
+            #expect(request.bytes == [Byte(bitPattern: 1)])
+            let peer = try #require(request.datagram.peer)
+            try await server.send([Byte(bitPattern: 2)].span, to: peer)
+            #expect(try await Self.receive(client).bytes == [Byte(bitPattern: 2)])
+        }
+
+        static func receive(
+            _ endpoint: borrowing Socket.Endpoint
+        ) async throws(Socket.Failure) -> (bytes: [Byte], datagram: Socket.Datagram) {
+            let buffer = UnsafeMutableBufferPointer<Byte>.allocate(capacity: 64)
+            defer { unsafe buffer.deallocate() }
+            var output = unsafe OutputSpan(buffer: buffer, initializedCount: 0)
+            let datagram = try await endpoint.receive(into: &output)
+            let count = unsafe output.finalize(for: buffer)
+            return (unsafe Array(buffer[..<count]), datagram)
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `a connection may use another IO than its listener`(on backend: Backend) async throws {
+            let io = try backend.io
+            let other = try (backend == .events ? Backend.blocking : .events).io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            var client = try await Socket.connect(to: #require(try listener.address), io: other)
+            var accepted = try await listener.accept(io: other)
+            try await client.writer.write([Byte(bitPattern: 3)].span)
+            #expect(try await Stream.Laws.read(once: &accepted.connection.reader, maximum: 8).bytes == [Byte(bitPattern: 3)])
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `an IO that shut down ends its waits and opens nothing, and its sockets still close`(on backend: Backend) async throws {
+            let io: IO<Socket.Capabilities> = try backend == .events ? .events() : .blocking()
+            var pair = try await Socket.pair(io: io)
+            let waiting = Task { () async -> Socket.Failure? in
+                do throws(Socket.Failure) {
+                    _ = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io).wait()
+                    return nil
+                } catch {
+                    return error
+                }
+            }
+            try await Task.sleep(for: .milliseconds(50))
+            await io.runner.shutdown()
+            await io.runner.shutdown()
+            #expect(await waiting.value == .left(.shutdown))
+            await #expect(throws: Socket.Failure.left(.shutdown)) {
+                _ = try await Stream.Laws.read(once: &pair.first.reader, maximum: 8)
+            }
+            await #expect(throws: Socket.Failure.left(.shutdown)) { _ = try await Socket.pair(io: io) }
+            await pair.first.close()
+        }
+
+        @Test
+        func `an IO on the caller's actor leaves that actor running`() async throws {
+            let actor = try Kernel.Event.Actor()
+            await IO<Socket.Capabilities>.events(on: actor).runner.shutdown()
+            let pair = try await Socket.pair(io: .events(on: actor))
+            await pair.first.close()
+            await actor.shutdown()
+        }
+
+        @Test
+        func `a blocking wait ends at its timeout`() async throws {
+            var pair = try await Socket.pair(io: .blocking(timeout: .milliseconds(30)))
+            await #expect(throws: Socket.Failure.left(.timeout)) {
+                _ = try await Stream.Laws.read(once: &pair.first.reader, maximum: 8)
+            }
+        }
+
+        @Test
+        func `a round on ready sockets needs no switch to the event actor`() async throws {
+            let actor = try Kernel.Event.Actor()
+            var pair = try await Socket.pair(io: .events(on: actor))
+            let before = actor.hops
+            for _ in 0..<1000 {
+                try await pair.first.writer.write([Byte(bitPattern: 1)].span)
+                _ = try await Stream.Laws.read(once: &pair.second.reader, maximum: 8)
+            }
+            #expect(actor.hops.subtract.saturating(before) == .zero)
+            await actor.shutdown()
+        }
+
+        @Test
+        func `one operation is replaced alone, and a writer writes on after a short count`() async throws {
+            let live = IO<Socket.Capabilities>.events(on: try .shared()).capabilities
+            let io = IO<Socket.Capabilities>(
+                capabilities: .init(
+                    open: live.open,
+                    connect: live.connect,
+                    accept: live.accept,
+                    read: live.read,
+                    write: { handle, bytes throws(Socket.Failure) in try await live.write(handle, bytes.extracting(first: 1)) },
+                    receive: live.receive,
+                    send: live.send,
+                    address: live.address,
+                    end: live.end,
+                    close: live.close
+                ),
+                runner: IO<Socket.Capabilities>.events(on: try .shared()).runner
+            )
+            var pair = try await Socket.pair(io: io)
+            let bytes = (1...5).map { Byte(bitPattern: $0) }
+            try await pair.first.writer.write(bytes.span)
+            #expect(try await Stream.Laws.read(once: &pair.second.reader, maximum: 8).bytes == bytes)
+        }
+    }
+
+    extension Socket.Endpoint {
+
+        consuming func wait() async throws(Socket.Failure) -> Bool {
+            try await `Socket Tests`.receive(self).datagram.isTruncated
         }
     }
 #endif

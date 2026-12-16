@@ -1,15 +1,14 @@
 #if !os(Windows)
-    public import Kernel_Event
+    public import IO
     import Ownership
     import Stream
-    public import Thread_Event
 
     extension Socket {
 
         public static func connect(
             toFirstOf addresses: [Address],
             delay: Duration = .milliseconds(250),
-            on events: Kernel.Event.Actor,
+            io: IO<Capabilities>,
             clock: some _Concurrency.Clock<Duration> = ContinuousClock()
         ) async throws(Unreachable) -> Connection {
             let order = alternating(addresses)
@@ -23,7 +22,7 @@
                     next += 1
                     group.addTask {
                         do throws(Failure) {
-                            _ = winner.store(try await connect(to: address, on: events))
+                            _ = winner.store(try await connect(to: address, io: io))
                             return .connected
                         } catch {
                             return .failed(index, error)

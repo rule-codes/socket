@@ -1,9 +1,8 @@
 #if !os(Windows)
     public import Byte
+    import Cardinal
+    import IO
     public import Stream
-    import Kernel_Event
-    import Thread_Event
-    import Thread_Event_Stream
 
     extension Socket {
 
@@ -11,8 +10,8 @@
             let half: Half
             private var ended = false
 
-            init(_ registration: Kernel.Event.Registration) {
-                self.half = Half(registration: registration, how: .read)
+            init(_ handle: Handle, io: IO<Capabilities>) {
+                self.half = Half(handle: handle, io: io, how: .read)
             }
         }
     }
@@ -20,16 +19,14 @@
     extension Socket.Reader: Stream.Reader {
 
         public mutating func read(into output: inout OutputSpan<Byte>) async throws(Socket.Failure) -> Void? {
+            precondition(!output.isFull, "a read needs free capacity")
             if ended { return () }
-            let end: Void? = try await half.registration.read(into: &output)
-            ended = end != nil
-            return end
+            ended = try await half.io.capabilities.read(half.handle, &output) == .zero
+            return ended ? () : nil
         }
 
         public consuming func close() async {
-            let last = half.registration
-            _ = consume self
-            await Kernel.Event.Registration.close(last)
+            await half.close()
         }
     }
 #endif

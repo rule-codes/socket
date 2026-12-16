@@ -13,15 +13,22 @@ let package = Package(
     ],
     products: [
         .library(name: "Socket", targets: ["Socket"]),
+        .library(name: "Socket Blocking", targets: ["Socket Blocking"]),
+        .library(name: "Socket Event", targets: ["Socket Event"]),
         .library(name: "Socket IP Address", targets: ["Socket IP Address"]),
     ],
     traits: [
-        .trait(name: "IPAddress", description: "Socket IP Address: a socket address from an IP address and a port, and back")
+        .trait(name: "Blocking", description: "Socket Blocking: IO.blocking(), sockets that wait on a thread per waiting call"),
+        .trait(name: "Event", description: "Socket Event: IO.events(), sockets that wait for readiness on Kernel.Event.Actor (kqueue, epoll)"),
+        .trait(name: "IPAddress", description: "Socket IP Address: a socket address from an IP address and a port, and back"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/async", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
+        .package(url: "https://github.com/rule-codes/either", branch: "main"),
+        .package(url: "https://github.com/rule-codes/io", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/ip-address",
             branch: "main",
@@ -40,6 +47,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "IO", package: "io"),
                 .product(name: "Iterator", package: "iterator"),
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Kernel Event", package: "kernel"),
@@ -47,7 +55,28 @@ let package = Package(
                 .product(name: "Pair", package: "pair"),
                 .product(name: "Stream", package: "stream"),
                 .product(name: "Thread Event", package: "thread"),
-                .product(name: "Thread Event Stream", package: "thread"),
+            ]
+        ),
+        .target(
+            name: "Socket Event",
+            dependencies: [
+                .target(name: "Socket"),
+                .product(name: "IO", package: "io"),
+                .product(name: "Kernel", package: "kernel"),
+                .product(name: "Kernel Event", package: "kernel"),
+                .product(name: "Thread Event", package: "thread"),
+            ]
+        ),
+        .target(
+            name: "Socket Blocking",
+            dependencies: [
+                .target(name: "Socket"),
+                .product(name: "Async Lifecycle", package: "async"),
+                .product(name: "Either", package: "either"),
+                .product(name: "IO", package: "io"),
+                .product(name: "Kernel", package: "kernel"),
+                .product(name: "Kernel Event", package: "kernel"),
+                .product(name: "Thread", package: "thread"),
             ]
         ),
         .target(
@@ -63,13 +92,17 @@ let package = Package(
             name: "Socket Tests",
             dependencies: [
                 .target(name: "Socket"),
+                .target(name: "Socket Blocking"),
+                .target(name: "Socket Event"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Clock Concurrency", package: "clock"),
+                .product(name: "IO", package: "io"),
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Kernel Event", package: "kernel"),
                 .product(name: "Pair", package: "pair"),
                 .product(name: "Stream", package: "stream"),
                 .product(name: "Stream Test Support", package: "stream"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "Thread Event", package: "thread"),
             ]
         ),

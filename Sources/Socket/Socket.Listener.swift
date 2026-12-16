@@ -1,19 +1,19 @@
 #if !os(Windows)
+    public import IO
     public import Iterator
     public import Kernel
-    public import Kernel_Event
-    public import Thread_Event
+    import Kernel_Event
 
     extension Socket {
 
         public struct Listener: ~Copyable, Sendable {
-            let registration: Kernel.Event.Registration
-            let events: Kernel.Event.Actor
+            let handle: Handle
+            let io: IO<Capabilities>
 
             public init(
                 on address: Address,
                 backlog: Kernel.Socket.Backlog = .max,
-                events: Kernel.Event.Actor
+                io: IO<Capabilities>
             ) async throws(Failure) {
                 let descriptor = try Socket.open(address.family, .stream)
                 do throws(Kernel.Socket.Error) {
@@ -30,8 +30,8 @@
                 } catch {
                     throw .right(Kernel.Event.Error(error))
                 }
-                self.registration = try await events.register(descriptor, for: .read)
-                self.events = events
+                self.handle = try await io.capabilities.open(descriptor, .read)
+                self.io = io
             }
         }
     }
@@ -43,41 +43,32 @@
         }
 
         public func accept() async throws(Socket.Failure) -> sending Socket.Accepted {
+            try await accept(io: io)
+        }
+
+        public func accept(io other: IO<Socket.Capabilities>) async throws(Socket.Failure) -> sending Socket.Accepted {
             while true {
-                let accepted = try await registration.perform(for: .read) {
-                    descriptor throws(Socket.Failure) -> ISO.`9945`.Kernel.Socket.Accept.Result? in
-                    while true {
-                        do throws(Kernel.Socket.Error) {
-                            return try Kernel.Socket.Accept.accept(descriptor)
-                        } catch  where error.code == .ECONNABORTED {
-                            continue
-                        } catch  where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
-                            return nil
-                        } catch {
-                            throw .right(Kernel.Event.Error(error))
-                        }
-                    }
-                }
+                let accepted = try await io.capabilities.accept(handle)
                 let peer = Socket.Address(accepted.address)
                 let descriptor = accepted.descriptor
                 do throws(Kernel.Socket.Error) {
-                    if let peer { try Socket.prepare(descriptor, peer.family) }
+                    try Socket.prepare(descriptor, peer?.family)
                 } catch {
                     continue
                 }
-                let connection = try await events.register(descriptor, for: [.read, .write])
-                return Socket.Accepted(connection: Socket.Connection(connection), peer: peer)
+                let connection = try await other.capabilities.open(descriptor, [.read, .write])
+                return Socket.Accepted(connection: Socket.Connection(connection, io: other), peer: peer)
             }
         }
 
         public var address: Socket.Address? {
-            get throws(Socket.Failure) { try Socket.local(registration.descriptor) }
+            get throws(Socket.Failure) { try io.capabilities.address(handle) }
         }
 
         public consuming func close() async {
-            let last = registration
+            let (last, io) = (handle, io)
             _ = consume self
-            await Kernel.Event.Registration.close(last)
+            await io.capabilities.close(last)
         }
     }
 #endif

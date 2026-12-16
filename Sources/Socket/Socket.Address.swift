@@ -1,6 +1,5 @@
 #if !os(Windows)
     public import Kernel
-    import Kernel_Event
 
     extension Socket {
 
@@ -49,17 +48,6 @@
             case .ipv4: Kernel.Socket.Address.IPv4.size
             case .ipv6: Kernel.Socket.Address.IPv6.size
             case .unix(let address): address.length
-            }
-        }
-    }
-
-    extension Socket {
-
-        static func local(_ descriptor: borrowing Kernel.Descriptor) throws(Failure) -> Address? {
-            do throws(Kernel.Socket.Error) {
-                return Address(try Kernel.Socket.Name.local(descriptor).address)
-            } catch {
-                throw .right(Kernel.Event.Error(error))
             }
         }
     }
