@@ -1,34 +1,34 @@
-public import Kernel
-public import Ownership
-public import Span
-public import Thread_Event
+#if !os(Windows)
+    public import Byte
+    public import Stream
+    import Thread_Event
+    import Thread_Event_Stream
 
-extension Socket {
+    extension Socket {
 
-    public struct Reader: ~Copyable, ~Escapable {
+        public struct Reader: ~Copyable, Sendable {
+            let half: Half
+            private var ended = false
 
-        public let handle: Ownership.Borrow<Socket.Handle>
-
-        public let capabilities: Socket.Capabilities
-
-        @_lifetime(copy handle)
-        internal init(handle: consuming Ownership.Borrow<Socket.Handle>, capabilities: Socket.Capabilities) {
-            self.handle = handle
-            self.capabilities = capabilities
+            init(_ registration: Kernel.Event.Registration) {
+                self.half = Half(registration: registration, how: .read)
+            }
         }
     }
-}
 
-extension Socket.Reader {
+    extension Socket.Reader: Stream.Reader {
 
-    public borrowing func read(
-        into output: inout Span<Byte>.Output
-    ) async throws(Socket.Error) -> Cardinal {
-        try await capabilities.read(handle.value, &output)
+        public mutating func read(into output: inout OutputSpan<Byte>) async throws(Socket.Failure) -> Void? {
+            if ended { return () }
+            let end: Void? = try await half.registration.read(into: &output)
+            ended = end != nil
+            return end
+        }
+
+        public consuming func close() async {
+            let last = half.registration
+            _ = consume self
+            await Kernel.Event.Registration.close(last)
+        }
     }
-
-    public borrowing func receive() async throws(Socket.Error) -> Kernel.Lease? {
-        guard let lease = capabilities.lease else { throw .unsupported }
-        return try await lease(handle.value)
-    }
-}
+#endif

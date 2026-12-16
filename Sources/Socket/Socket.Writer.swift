@@ -1,38 +1,35 @@
-public import Kernel
-public import Ownership
-public import Span
+#if !os(Windows)
+    public import Byte
+    public import Stream
+    import Thread_Event
+    import Thread_Event_Stream
 
-extension Socket {
+    extension Socket {
 
-    public struct Writer: ~Copyable, ~Escapable {
+        public struct Writer: ~Copyable, Sendable {
+            let half: Half
 
-        public let handle: Ownership.Borrow<Socket.Handle>
-
-        public let capabilities: Socket.Capabilities
-
-        @_lifetime(copy handle)
-        internal init(handle: consuming Ownership.Borrow<Socket.Handle>, capabilities: Socket.Capabilities) {
-            self.handle = handle
-            self.capabilities = capabilities
-        }
-    }
-}
-
-extension Socket.Writer {
-
-    public borrowing func write(
-        from bytes: Span<Byte>
-    ) async throws(Socket.Error) -> Cardinal {
-        try await capabilities.write(handle.value, bytes)
-    }
-
-    public borrowing func shutdown() throws(Socket.Error) {
-        do throws(Kernel.Socket.Shutdown.Error) {
-            try Kernel.Socket.Shutdown.shutdown(handle.value.descriptor, how: .write)
-        } catch {
-            switch error {
-            case .platform(let err): throw .platform(err.code)
+            init(_ registration: Kernel.Event.Registration) {
+                self.half = Half(registration: registration, how: .write)
             }
         }
     }
-}
+
+    extension Socket.Writer: Stream.Writer {
+
+        public mutating func write(_ bytes: Span<Byte>) async throws(Socket.Failure) {
+            try await half.registration.write(bytes)
+        }
+
+        public consuming func finish(_ bytes: Span<Byte>, _ end: Void) async throws(Socket.Failure) {
+            try await half.registration.write(bytes)
+            await close()
+        }
+
+        public consuming func close() async {
+            let last = half.registration
+            _ = consume self
+            await Kernel.Event.Registration.close(last)
+        }
+    }
+#endif

@@ -1,27 +1,17 @@
-public import Kernel
+#if !os(Windows)
+    extension Socket {
 
-extension Socket {
+        @frozen
+        public struct Accepted: ~Copyable, Sendable {
 
-    public struct Accepted: ~Copyable, Sendable {
+            public var connection: Connection
 
-        public var descriptor: Kernel.Descriptor
+            public let peer: Address?
 
-        public var peer: Kernel.Socket.Address.Storage
-
-        public init(
-            descriptor: consuming Kernel.Descriptor,
-            peer: Kernel.Socket.Address.Storage
-        ) {
-            self.descriptor = descriptor
-            self.peer = peer
+            init(connection: consuming Connection, peer: Address?) {
+                self.connection = connection
+                self.peer = peer
+            }
         }
     }
-}
-
-extension Socket.Accepted {
-
-    package init(_ result: consuming ISO.`9945`.Kernel.Socket.Accept.Result) {
-        let peer = result.address
-        self.init(descriptor: result.descriptor, peer: peer)
-    }
-}
+#endif

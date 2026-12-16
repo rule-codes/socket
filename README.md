@@ -1,19 +1,56 @@
 # socket
 
-Use this package when you want TCP or UDP over IPv4 or IPv6 from async Swift code without picking the waiting strategy at every call site. Build an `IO<Socket.Capabilities>` once, then open sockets on it: `Socket.TCP.Listener` to accept connections, `Socket.TCP.Connection.connect(to:io:)` to dial out, and `Socket.UDP.Endpoint` for datagrams. If you want readiness or completion I/O for descriptors that aren't sockets, use the `Thread Event` and `Thread Completion` products of thread, which this package builds on.
+Use this package when you want TCP, UDP or Unix sockets from async Swift code on Darwin or Linux. `Socket.connect(to:on:)` dials out, `Socket.Listener` accepts connections, `Socket.Endpoint` sends and receives datagrams, and `Socket.pair(on:)` gives two connected ends. A connection is a `Stream.Duplex` of rule-codes/stream, so everything written over a stream, such as rule-codes/tls, runs over it. Use `Thread Event Stream` of rule-codes/thread for a descriptor that is not a socket.
 
 ## Laws
 
-- Every socket the package opens or accepts is non-blocking. `io.open(_:)` makes a `Socket.Handle` of it: the descriptor together with the backend's state for it. Every operation takes the handle, and `io.close(_:)` consumes it. Use a handle only with the `IO` that opened it.
-- The product `Socket Blocking`, under the trait `Blocking`, gives `IO.blocking()` and `IO.blocking(on:)`. The product `Socket Event`, under the trait `Event`, gives `IO.events()` and `IO.events(on:)`. The product `Socket Completion`, under the trait `Completion`, gives `IO.completion()`, `IO.completion(on:group:)` and `IO.platform()`. The product `Socket` holds the socket types and takes no backend.
-- `IO.platform()` is the default: the completion backend where the kernel allows io_uring, and the event backend elsewhere.
-- With a completion `IO` on Linux, a listener accepts with one multishot submission, however many connections it accepts; `listener.connections` gives them one by one. A connection receives with one multishot submission of the kernel's buffers: `connection.receive()` gives the bytes as a `POSIX.Kernel.Lease`, which returns its buffer to the kernel when it ends, and `read(into:)` copies from that lease and keeps the rest for the next read. A cancelled task cancels its operation in the kernel and fails with `Socket.Error.cancelled`. Close cancels the connection's submissions and gives back what they still hold. `IO.completion()` owns its actor and 64 buffers of 16 KiB; `IO.completion(on:group:)` takes an actor whose buffers the caller provided under `group`. The blocking and event backends answer `receive()` with `Socket.Error.unsupported`.
-- `IO.blocking()` runs every operation on one thread of a shared pool. `IO.blocking(on:)` uses the executor you give it. An operation that would block waits in `poll` on that thread, so a thread waiting in accept sleeps in the kernel instead of spinning.
-- With `IO.events()` and `IO.events(on:)`, an operation that would block waits for readiness on the event actor and then tries again. Readiness itself is the event actor's own `wait(on:interest:)`. A connect that is in progress waits until the socket is writable and then reports the socket's pending error, if any.
-- With an events `IO`, a cancelled task's read fails with `Socket.Error.cancelled`. A socket is registered with the event actor once, when its handle is opened, and a wait arms nothing. Close ends the registration and then closes the descriptor, so the peer sees end of file. The package adds no timeouts. A deadline is a task that cancels the operation.
-- An `IO` made by `IO.events()` owns its event actor. Shutting it down can be repeated, makes every later open and every later wait fail with `Socket.Error.ioShutdown`, and still lets close release a handle. An `IO` made by `IO.events(on:)` leaves the actor to its owner, and its shutdown does nothing.
-- `Socket.TCP.Listener.bound(to:io:backlog:)` opens a listener. Its handle lives as long as the listener. The `IO` decides how it waits. The backlog defaults to the system maximum.
-- `Socket.TCP.Listener.accept(io:)` accepts through the listener's own `IO` and gives the connection the `IO` you pass, which may differ. A spurious wake-up with nothing to accept is retried.
-- `io.run { actor in … }` lends the backend's actor to one body, so a loop of operations inside it runs on the backend's thread without a hop per operation. A body holds that thread: heavy work inside it stalls every other socket on the same `IO`.
-- A connection reset by the peer is reported as `Socket.Error.connectionReset`. Every other system error keeps its code. Errors from closing a socket are ignored.
-- Reads and writes return as soon as the kernel transfers anything, so a short count is normal and a read of 0 is end of file.
+- A connection is a reader and a writer that two tasks may hold. It keeps every law of `Stream.Laws`, over TCP and over a Unix pair, and the tests run them. Two differences belong to the platform. A TCP or Unix connection cannot tell a cut from an end: a peer that closes without finishing reads as an end, so a protocol above must mark its own end. And when the other side closes only its reader, a write fails over TCP on Darwin and over a Unix pair on Linux; in the other two cases it does not.
+- Closing or dropping a half shuts that direction down; the descriptor closes when both halves are gone. `finish` sends its bytes and then ends the direction.
+- Every wait is cancelled with its task and then throws `cancelled`. A cancelled accept loses no connection. The package has no timeouts: a deadline is `within` of rule-codes/clock.
+- `Socket.Failure` is the failure of the event actor (shut down, cancelled, timed out) or of the platform, with its code. A connection that nobody accepts fails with `ECONNREFUSED`. A write to a peer that is gone fails and never ends the process.
+- `Socket.Listener` is an async sequence of `Socket.Accepted`, and several tasks may accept on one listener. `accept` skips a connection that its peer gave up before it was accepted; every other error is thrown, such as too many open files. A listener on an IP address may take an address that a closed listener used a moment before. A Unix path stays in the file system until it is removed, and a second listener on it fails with `EADDRINUSE`.
+- A TCP connection sends small writes at once (`TCP_NODELAY`) and probes an idle peer (`SO_KEEPALIVE`).
+- A datagram arrives whole. When the room given is too small, the rest is lost and `Socket.Datagram.isTruncated` says so.
+- No socket reaches a program that a child process executes.
+- The kernel waits through `Kernel.Event.Actor` of rule-codes/thread (kqueue, epoll); pass `Kernel.Event.Actor.shared()` or your own. On Windows the package is empty.
+
+Class: composition.
+
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/socket", branch: "main")`
+- `.product(name: "Socket", package: "socket")`
+
+## Products
+
+- `Socket` (library)
+- `Socket IP Address` (library)
+
+## Traits
+
+- `IPAddress`: Socket IP Address: a socket address from an IP address and a port, and back
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Socket
+
+- `Socket` (enum)
+- `Socket.Accepted` (struct)
+- `Socket.Address` (enum)
+- `Socket.Connection` (typealias)
+- `Socket.Datagram` (struct)
+- `Socket.Endpoint` (struct)
+- `Socket.Failure` (typealias)
+- `Socket.Listener` (struct)
+- `Socket.Reader` (struct)
+- `Socket.Writer` (struct)
