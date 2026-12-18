@@ -30,6 +30,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(url: "https://github.com/rule-codes/io", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/ip-address",
@@ -105,6 +106,7 @@ let package = Package(
                 .target(name: "Socket"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(name: "IP Address ISO 9945", package: "ip-address"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["IPAddress"])),
                 .product(name: "Kernel", package: "kernel"),
             ]
         ),
@@ -137,6 +139,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Socket"),
                 .target(name: "Socket IP Address"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["IPAddress"])),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(name: "Kernel", package: "kernel"),
             ]

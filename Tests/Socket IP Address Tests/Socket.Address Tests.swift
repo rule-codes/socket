@@ -1,4 +1,5 @@
 #if IPAddress && !os(Windows)
+    import IETF_RFC_3986
     import IP_Address
     import Kernel
     import Socket
