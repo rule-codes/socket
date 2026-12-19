@@ -149,7 +149,7 @@
         func `a Unix path connects, and its file stays until it is removed`(on backend: Backend) async throws {
             let io = try await backend.io
             let path = "/tmp/socket-\(UInt64.random(in: 0 ... .max))"
-            let address = Socket.Address.unix(try Kernel.Socket.Address.Unix(path: path))
+            let address = Socket.Address.unix(try Kernel.Socket.Address.Unix(path: .init(path)))
             let listener = try await Socket.Listener(on: address, io: io)
             var client = try await Socket.connect(to: address, io: io)
             var accepted = try await listener.accept()
@@ -194,7 +194,7 @@
             let io = try await backend.io
             let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
             let good = try #require(try listener.address)
-            let silent = Socket.Address.ipv4(.init(address: UInt32(0xC000_0201).bigEndian, port: 9))
+            let silent = Socket.Address.ipv4(.init(address: try .init("192.0.2.1"), port: 9))
             let addresses = [Self.refusing, silent, good]
             let start = ContinuousClock.now
             var client = try await Socket.connect(toFirstOf: addresses, delay: .milliseconds(50), io: io)
