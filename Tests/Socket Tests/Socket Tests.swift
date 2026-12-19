@@ -163,6 +163,27 @@
         }
 
         @Test(arguments: Backend.allCases)
+        func `a write to a closed connection fails, and the process lives on`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            var client = try await Socket.connect(to: #require(try listener.address), io: io)
+            let accepted = try await listener.accept()
+            await accepted.connection.close()
+            await listener.close()
+            let bytes = [Byte](repeating: Byte(bitPattern: 1), count: 1024)
+            var failure: Socket.Failure?
+            for _ in 0..<200 where failure == nil {
+                do throws(Socket.Failure) {
+                    try await client.writer.write(bytes.span)
+                } catch {
+                    failure = error
+                }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            #expect(failure == .right(.writeClosed) || failure == .right(.platform(.ECONNRESET)))
+        }
+
+        @Test(arguments: Backend.allCases)
         func `a port where nobody listens refuses`(on backend: Backend) async throws {
             let io = try await backend.io
             await #expect(throws: Socket.Failure.right(.platform(.ECONNREFUSED))) {

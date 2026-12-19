@@ -128,6 +128,33 @@
             await actor.shutdown()
         }
 
+        @Test
+        func `a lease sent to a closed connection fails, and the process lives on`() async throws {
+            let (io, actor) = try await Self.io(buffers: 16, size: 16_384)
+            await actor.pool(count: 1, size: 16_384)
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            var client = try await Socket.connect(to: #require(try listener.address), io: io)
+            let accepted = try await listener.accept()
+            await accepted.connection.close()
+            await listener.close()
+            var failure: Socket.Failure?
+            for _ in 0..<200 where failure == nil {
+                var lease = try await actor.lease(minimum: 16_384)
+                lease.fill { output in
+                    for _ in 0..<16_384 { output.append(Byte(bitPattern: 1)) }
+                }
+                do throws(Socket.Failure) {
+                    try await client.writer.write(&lease)
+                } catch {
+                    failure = error
+                }
+                _ = consume lease
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            #expect(failure == .right(.writeClosed) || failure == .right(.platform(.ECONNRESET)))
+            await actor.shutdown()
+        }
+
         static func read(_ reader: inout Socket.Reader, count: Int) async throws -> [Byte] {
             var bytes: [Byte] = []
             while bytes.count < count {
