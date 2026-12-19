@@ -111,7 +111,7 @@
         }
 
         static func traits(refuses: Bool) -> Stream.Laws.Traits<Socket.Reader, Socket.Writer> {
-            .init(tellsCut: false, stall: 1 << 24, readerCloseBreaksWriter: refuses, read: kind, write: kind)
+            .init(tellsCut: false, stall: 16_777_216, readerCloseBreaksWriter: refuses, read: kind, write: kind)
         }
 
         #if canImport(Darwin)
