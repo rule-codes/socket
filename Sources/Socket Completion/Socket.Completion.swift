@@ -7,8 +7,7 @@
 
     extension Socket {
 
-        // swift-linter:disable:next unchecked sendable without reason
-        // REASON: the actor's thread alone touches `accepting` while a listener is open, and `receiving`, `rest` and `offset` while a reader is; the close, the end or the deinit that takes them comes after the last call that used them.
+        // SAFETY: the actor's thread alone touches `accepting` while a listener is open, and `receiving`, `rest` and `offset` while a reader is; the close, the end or the deinit that takes them comes after the last call that used them.
         final class Completion: @unchecked Sendable {
             let descriptor: Kernel.Descriptor
             let actor: Kernel.Completion.Actor

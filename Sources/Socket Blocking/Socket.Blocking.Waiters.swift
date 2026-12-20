@@ -7,8 +7,7 @@
     extension Socket.Blocking {
 
         final class Waiters: Sendable {
-            // swift-linter:disable:next lock without reason
-            // REASON: any task takes and gives back a waiter, at the start and the end of a wait; no wait runs while the lock is held.
+            // SAFETY: any task takes and gives back a waiter, at the start and the end of a wait; no wait runs while the lock is held.
             private let state = Mutex(State())
 
             init() {}
