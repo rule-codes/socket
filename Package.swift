@@ -25,6 +25,7 @@ let package = Package(
         .trait(name: "IPAddress", description: "Socket IP Address: a socket address from an IP address and a port, and back"),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/benchmark", branch: "main", traits: ["Clock"]),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/async", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
@@ -115,6 +116,8 @@ let package = Package(
                 .target(name: "Socket Blocking"),
                 .target(name: "Socket Completion"),
                 .target(name: "Socket Event"),
+                .product(name: "Benchmark", package: "benchmark"),
+                .product(name: "Benchmark Clock", package: "benchmark"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Clock Concurrency", package: "clock"),
