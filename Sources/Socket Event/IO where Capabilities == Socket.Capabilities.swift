@@ -1,5 +1,6 @@
 #if Event && !os(Windows)
     public import IO
+    public import Kernel_Event
     public import Socket
     public import Thread_Event
 
