@@ -18,12 +18,12 @@
 
     extension Socket {
         @Suite(.serialized, .timeLimit(.minutes(5)))
-        struct Performance {
+        struct Latency {
 
             final class Echo: @unchecked Sendable {
                 var client: Socket.Connection?
                 var listener: Socket.Listener?
-                let server: Task<Void, any Swift.Error>
+                let server: Task<Void, Never>
 
                 init(io: IO<Socket.Capabilities>) async throws {
                     let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
@@ -34,24 +34,28 @@
                     self.client = consume client
                     self.server = Task {
                         let byte = [Byte(bitPattern: 1)]
-                        while try await Stream.Laws.read(once: &box.accepted.connection.reader, maximum: 1).bytes.count == 1 {
-                            try await box.accepted.connection.writer.write(byte.span)
-                        }
+                        do {
+                            while try await Stream.Laws.read(once: &box.accepted.connection.reader, maximum: 1).bytes.count == 1 {
+                                try await box.accepted.connection.writer.write(byte.span)
+                            }
+                        } catch {}
                     }
                 }
 
-                func rounds(_ count: Int) async throws {
+                func rounds(_ count: Int) async {
                     let byte = [Byte(bitPattern: 2)]
-                    for _ in 0..<count {
-                        try await client!.writer.write(byte.span)
-                        let got = try await Stream.Laws.read(once: &client!.reader, maximum: 1)
-                        #expect(got.bytes.count == 1)
+                    await #expect(throws: Never.self) {
+                        for _ in 0..<count {
+                            try await self.client!.writer.write(byte.span)
+                            let got = try await Stream.Laws.read(once: &self.client!.reader, maximum: 1)
+                            #expect(got.bytes.count == 1)
+                        }
                     }
                 }
 
                 func close() async {
                     await client.take()?.close()
-                    _ = try? await server.value
+                    await server.value
                     await listener.take()?.close()
                 }
             }
@@ -66,7 +70,7 @@
                 let operations = 1_000
                 let receipt = try await Measure.run("socket echo, \(name)", operations: operations) {
                     Measure.block {
-                        do { try await echo.rounds(operations) } catch { Issue.record(error) }
+                        await echo.rounds(operations)
                     }
                 }
                 await echo.close()
