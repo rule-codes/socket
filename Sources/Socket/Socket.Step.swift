@@ -56,8 +56,8 @@
 
         static func alternating(_ addresses: [Address]) -> [Address] {
             guard let family = addresses.first?.family else { return [] }
-            var same = addresses.filter { $0.family == family }[...]
-            var others = addresses.filter { $0.family != family }[...]
+            var same = ArraySlice(addresses.filter { $0.family == family })
+            var others = ArraySlice(addresses.filter { $0.family != family })
             var order: [Address] = []
             while !same.isEmpty || !others.isEmpty {
                 if let address = same.popFirst() { order.append(address) }

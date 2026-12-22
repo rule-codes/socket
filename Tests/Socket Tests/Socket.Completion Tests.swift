@@ -36,6 +36,13 @@
         }
 
         @Test
+        func `a runner that cannot provide its buffers is refused with the kernel's error`() async {
+            await #expect(throws: Socket.Failure.self) {
+                _ = try await IO<Socket.Capabilities>.completion(buffers: 0)
+            }
+        }
+
+        @Test
         func `many accepts, and many receives, cost one submission each`() async throws {
             let (io, actor) = try await Self.io(buffers: 8)
             let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)

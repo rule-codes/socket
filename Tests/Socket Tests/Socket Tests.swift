@@ -1,6 +1,9 @@
 #if Event && Blocking && !os(Windows)
     import Byte
     import Clock_Concurrency
+    #if canImport(Glibc)
+        import Glibc
+    #endif
     import IO
     import Kernel
     import Kernel_Event
@@ -289,6 +292,60 @@
                 #expect(got.peer?.family == .inet)
             }
         }
+
+        @Test(arguments: Backend.allCases)
+        func `a closed endpoint frees its address`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let one = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io)
+            let address = try #require(try one.address)
+            await one.close()
+            let two = try await Socket.Endpoint(on: address, io: io)
+            #expect(try two.address != nil)
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `a listener's iterator gives the next accepted connection`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            let client = try await Socket.connect(to: #require(try listener.address), io: io)
+            if let accepted = try await listener.next() {
+                #expect(accepted.peer?.family == .inet)
+            } else {
+                Issue.record("the iterator ended")
+            }
+            await client.close()
+            await listener.close()
+        }
+
+        #if canImport(Glibc)
+            @Test
+            func `a blocking wait with no descriptor left fails with the system's error`() async {
+                await #expect(processExitsWith: .success) {
+                    let failure = try await `Socket Tests`.readingWithNoDescriptorLeft()
+                    precondition(failure == .right(.platform(.EMFILE)), "\(String(describing: failure))")
+                }
+            }
+
+            static func readingWithNoDescriptorLeft() async throws(Socket.Failure) -> Socket.Failure? {
+                var pair = try await Socket.pair(io: .blocking())
+                var limit = rlimit(rlim_cur: 0, rlim_max: 0)
+                let resource = __rlimit_resource_t(RLIMIT_NOFILE.rawValue)
+                precondition(unsafe getrlimit(resource, &limit) == 0)
+                var none = limit
+                none.rlim_cur = 0
+                precondition(unsafe setrlimit(resource, &none) == 0)
+                defer { precondition(unsafe setrlimit(resource, &limit) == 0) }
+                let buffer = UnsafeMutableBufferPointer<Byte>.allocate(capacity: 1)
+                defer { unsafe buffer.deallocate() }
+                var output = unsafe OutputSpan(buffer: buffer, initializedCount: 0)
+                do throws(Socket.Failure) {
+                    _ = try await pair.second.reader.read(into: &output)
+                    return nil
+                } catch {
+                    return error
+                }
+            }
+        #endif
 
         @Test(arguments: Backend.allCases)
         func `a connected endpoint sends without an address and hears only its peer`(on backend: Backend) async throws {
