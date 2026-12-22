@@ -140,7 +140,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Socket"),
                 .target(name: "Socket IP Address"),
-                .product(name: "IP Address", package: "ip-address"),
+                .product(name: "IP Address", package: "ip-address", condition: .when(traits: ["IPAddress"])),
                 .product(name: "Kernel", package: "kernel"),
             ]
         ),
