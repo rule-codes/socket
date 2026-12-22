@@ -1,19 +1,19 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
     import Byte
-    import Kernel
-    import Kernel_Event
+    import IO
     import Socket
+    import Socket_Event
     import Testing
 
     extension Allocations {
 
         @Test(.timeLimit(.minutes(1)))
         func `a read of bytes that are there, and a write into free buffer space, allocate nothing`() async throws {
-            let events = try Kernel.Event.Actor.shared()
-            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), events: events)
+            let io = try IO<Socket.Capabilities>.platform()
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
             let address = try #require(try listener.address)
-            var client = try await Socket.connect(to: address, on: events)
+            var client = try await Socket.connect(to: address, io: io)
             let accepted = try await listener.accept()
             var server = accepted.connection
             let bytes = [Byte](repeating: Byte(7), count: 256)
