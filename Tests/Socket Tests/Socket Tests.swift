@@ -122,13 +122,13 @@
             static let unixRefuses = true
         #endif
 
-        @Test(arguments: Backend.allCases)
+        @Test(.serialized, arguments: Backend.allCases)
         func `TCP keeps every law of a stream`(on backend: Backend) async {
             let violations = await Stream.Laws.violations(traits: Self.traits(refuses: Self.tcpRefuses), of: { () async throws(Socket.Failure) in try await Self.tcp(backend) })
             #expect(violations.isEmpty, "\(violations)")
         }
 
-        @Test(arguments: Backend.allCases)
+        @Test(.serialized, arguments: Backend.allCases)
         func `a pair keeps every law of a stream`(on backend: Backend) async {
             let violations = await Stream.Laws.violations(traits: Self.traits(refuses: Self.unixRefuses), of: { () async throws(Socket.Failure) in try await Self.pair(backend) })
             #expect(violations.isEmpty, "\(violations)")
