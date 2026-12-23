@@ -20,6 +20,17 @@
         }
     }
 
+    extension Socket.Reader {
+
+        public var address: Socket.Address? {
+            get throws(Socket.Failure) { try half.address }
+        }
+
+        public var peer: Socket.Address? {
+            get throws(Socket.Failure) { try half.peer }
+        }
+    }
+
     extension Socket.Reader: Stream.Reader {
 
         public mutating func read(into output: inout OutputSpan<Byte>) async throws(Socket.Failure) -> Void? {

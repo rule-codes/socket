@@ -19,6 +19,14 @@
 
     extension Socket.Half {
 
+        var address: Socket.Address? {
+            get throws(Socket.Failure) { try io.capabilities.address(handle) }
+        }
+
+        var peer: Socket.Address? {
+            get throws(Socket.Failure) { try io.capabilities.peer(handle) }
+        }
+
         consuming func close() async {
             let (last, io) = (handle, io)
             _ = consume self

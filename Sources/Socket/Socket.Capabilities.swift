@@ -26,6 +26,8 @@
 
             public let address: @Sendable (Handle) throws(Failure) -> Address?
 
+            public let peer: @Sendable (Handle) throws(Failure) -> Address?
+
             public let end: @Sendable (Handle, Kernel.Socket.Shutdown.How) -> Void
 
             public let close: @Sendable (consuming Handle) async -> Void
@@ -43,6 +45,7 @@
                 receive: @escaping @Sendable (Handle, inout OutputSpan<Byte>) async throws(Failure) -> Datagram,
                 send: @escaping @Sendable (Handle, Span<Byte>, Address) async throws(Failure) -> Cardinal,
                 address: @escaping @Sendable (Handle) throws(Failure) -> Address?,
+                peer: @escaping @Sendable (Handle) throws(Failure) -> Address?,
                 end: @escaping @Sendable (Handle, Kernel.Socket.Shutdown.How) -> Void,
                 close: @escaping @Sendable (consuming Handle) async -> Void,
                 lease: (@Sendable (Handle) async throws(Failure) -> sending Kernel.Lease?)? = nil,
@@ -56,6 +59,7 @@
                 self.receive = receive
                 self.send = send
                 self.address = address
+                self.peer = peer
                 self.end = end
                 self.close = close
                 self.lease = lease

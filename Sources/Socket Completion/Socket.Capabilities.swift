@@ -35,6 +35,7 @@
                 receive: waiting.receive,
                 send: waiting.send,
                 address: waiting.address,
+                peer: waiting.peer,
                 end: { handle, how in handle.resource(as: Socket.Completion.self).end(how) },
                 close: waiting.close,
                 lease: { handle throws(Socket.Failure) in

@@ -56,6 +56,9 @@
                 address: { handle throws(Socket.Failure) in
                     try Socket.Attempt.address(handle.resource(as: type).descriptor)
                 },
+                peer: { handle throws(Socket.Failure) in
+                    try Socket.Attempt.peer(handle.resource(as: type).descriptor)
+                },
                 end: { handle, how in Socket.Attempt.end(handle.resource(as: type).descriptor, how) },
                 close: close
             )

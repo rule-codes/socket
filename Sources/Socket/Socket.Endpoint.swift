@@ -36,6 +36,10 @@
             get throws(Socket.Failure) { try io.capabilities.address(handle) }
         }
 
+        public var peer: Socket.Address? {
+            get throws(Socket.Failure) { try io.capabilities.peer(handle) }
+        }
+
         public func send(_ bytes: Span<Byte>, to address: Socket.Address) async throws(Socket.Failure) {
             _ = try await io.capabilities.send(handle, bytes, address)
         }

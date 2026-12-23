@@ -438,6 +438,163 @@
             await actor.shutdown()
         }
 
+        static func name(_ address: Socket.Address?) -> String {
+            switch address {
+            case .ipv4(let address): "ipv4 \(address.address) \(address.port)"
+            case .ipv6(let address): "ipv6 \(address.segments) \(address.port)"
+            case .unix(let address): "unix \(address.length)"
+            case nil: "none"
+            }
+        }
+
+        static let unnamed = "unix \(Kernel.Socket.Address.Unix().length)"
+
+        static let hasIPv6: Bool = {
+            do throws(Kernel.Socket.Error) {
+                _ = try Kernel.Socket.Create.create(domain: .inet6, kind: .datagram)
+                return true
+            } catch {
+                return false
+            }
+        }()
+
+        static func ends(
+            on bound: Socket.Address,
+            io: IO<Socket.Capabilities>
+        ) async throws {
+            let listener = try await Socket.Listener(on: bound, io: io)
+            let server = name(try listener.address)
+            let client = try await Socket.connect(to: #require(try listener.address), io: io)
+            let accepted = try await listener.accept()
+            let own = name(try client.address)
+            #expect(name(try client.peer) == server)
+            #expect(name(try accepted.connection.address) == server)
+            #expect(name(try accepted.connection.peer) == own)
+            #expect(name(accepted.peer) == own)
+            if bound.family == .unix {
+                #expect(own == unnamed)
+            } else {
+                #expect(own != server)
+                #expect(own != "none")
+            }
+            await client.close()
+            await listener.close()
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `each end of an IPv4 connection says its own address and that of its peer`(on backend: Backend) async throws {
+            try await Self.ends(on: .ipv4(.loopback(port: 0)), io: await backend.io)
+        }
+
+        @Test(.enabled(if: `Socket Tests`.hasIPv6), arguments: Backend.allCases)
+        func `each end of an IPv6 connection says its own address and that of its peer`(on backend: Backend) async throws {
+            try await Self.ends(on: .ipv6(.loopback(port: 0)), io: await backend.io)
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `each end of a Unix connection says both addresses, and the client has no name`(on backend: Backend) async throws {
+            let path = "/tmp/socket-\(UInt64.random(in: 0 ... .max))"
+            let address = Socket.Address.unix(try Kernel.Socket.Address.Unix(path: .init(path)))
+            try await Self.ends(on: address, io: await backend.io)
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `a reader and a writer split apart both say the two addresses`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            let server = Self.name(try listener.address)
+            let client = try await Socket.connect(to: #require(try listener.address), io: io)
+            let own = Self.name(try client.address)
+            let (read, written) = await client.concurrently(
+                reading: { reader in
+                    do throws(Socket.Failure) {
+                        return [Self.name(try reader.address), Self.name(try reader.peer)]
+                    } catch {
+                        return ["\(error)"]
+                    }
+                },
+                writing: { writer in
+                    let names: [String]
+                    do throws(Socket.Failure) {
+                        names = [Self.name(try writer.address), Self.name(try writer.peer)]
+                    } catch {
+                        names = ["\(error)"]
+                    }
+                    await writer.close()
+                    return names
+                }
+            )
+            #expect(read == [own, server])
+            #expect(written == [own, server])
+            await listener.close()
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `a peer that closed is still named, and one that reset the connection is nothing`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            let server = Self.name(try listener.address)
+            var client = try await Socket.connect(to: #require(try listener.address), io: io)
+            let accepted = try await listener.accept()
+            await accepted.connection.close()
+            await listener.close()
+            #expect(try await Stream.Laws.read(once: &client.reader, maximum: 8).bytes == [])
+            #if canImport(Glibc)
+                #expect(Self.name(try client.peer) == server)
+            #else
+                #expect([server, "none"].contains(Self.name(try client.peer)))
+            #endif
+            var failure: Socket.Failure?
+            for _ in 0..<10_000 where failure == nil {
+                do throws(Socket.Failure) {
+                    try await client.writer.write([Byte(bitPattern: 1)].span)
+                } catch {
+                    failure = error
+                }
+            }
+            #expect(failure != nil)
+            #expect(Self.name(try client.peer) == "none")
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `an endpoint made for a peer names it, and a bound one has none`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let server = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io)
+            let client = try await Socket.Endpoint(to: #require(try server.address), io: io)
+            #expect(Self.name(try client.peer) == Self.name(try server.address))
+            #expect(Self.name(try server.peer) == "none")
+        }
+
+        @Test
+        func `capabilities of one's own answer for the address and the peer`() async throws {
+            let actor = try Kernel.Event.Actor.shared()
+            let live = IO<Socket.Capabilities>.events(on: actor).capabilities
+            let address = Socket.Address.ipv4(.loopback(port: 7))
+            let peer = Socket.Address.ipv4(.loopback(port: 9))
+            let io = IO<Socket.Capabilities>(
+                capabilities: .init(
+                    open: live.open,
+                    connect: live.connect,
+                    accept: live.accept,
+                    read: live.read,
+                    write: live.write,
+                    receive: live.receive,
+                    send: live.send,
+                    address: { _ in address },
+                    peer: { _ in peer },
+                    end: live.end,
+                    close: live.close
+                ),
+                runner: IO<Socket.Capabilities>.events(on: actor).runner
+            )
+            let pair = try await Socket.pair(io: io)
+            #expect(Self.name(try pair.first.address) == Self.name(address))
+            #expect(Self.name(try pair.first.peer) == Self.name(peer))
+            #expect(Self.name(try pair.first.writer.peer) == Self.name(peer))
+            let endpoint = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io)
+            #expect(Self.name(try endpoint.peer) == Self.name(peer))
+        }
+
         @Test
         func `one operation is replaced alone, and a writer writes on after a short count`() async throws {
             let live = IO<Socket.Capabilities>.events(on: try .shared()).capabilities
@@ -451,6 +608,7 @@
                     receive: live.receive,
                     send: live.send,
                     address: live.address,
+                    peer: live.peer,
                     end: live.end,
                     close: live.close
                 ),

@@ -119,6 +119,15 @@
             }
         }
 
+        package static func peer(_ descriptor: borrowing Kernel.Descriptor) throws(Socket.Failure) -> Socket.Address? {
+            do throws(Kernel.Socket.Error) {
+                return Socket.Address(try Kernel.Socket.Name.peer(descriptor).address)
+            } catch {
+                guard error.code == .ENOTCONN || error.code == .EINVAL else { throw .right(Kernel.Event.Error(error)) }
+                return nil
+            }
+        }
+
         package static func end(_ descriptor: borrowing Kernel.Descriptor, _ how: Kernel.Socket.Shutdown.How) {
             if how == .read { drain(descriptor) }
             do throws(Kernel.Socket.Shutdown.Error) {

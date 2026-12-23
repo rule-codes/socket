@@ -17,6 +17,17 @@
         }
     }
 
+    extension Socket.Writer {
+
+        public var address: Socket.Address? {
+            get throws(Socket.Failure) { try half.address }
+        }
+
+        public var peer: Socket.Address? {
+            get throws(Socket.Failure) { try half.peer }
+        }
+    }
+
     extension Socket.Writer: Stream.Writer {
 
         public mutating func write(_ bytes: Span<Byte>) async throws(Socket.Failure) {
