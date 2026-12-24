@@ -125,6 +125,7 @@ let package = Package(
                 .product(name: "Kernel", package: "kernel"),
                 .product(name: "Kernel Completion", package: "kernel"),
                 .product(name: "Kernel Event", package: "kernel"),
+                .product(name: "Kernel Memory Allocation", package: "kernel"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Pair", package: "pair"),
                 .product(name: "Stream", package: "stream"),
