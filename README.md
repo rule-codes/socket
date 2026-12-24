@@ -1,6 +1,6 @@
 # socket
 
-Use this package when you want TCP or UDP over IPv4 or IPv6 from async Swift code without picking the waiting strategy at every call site.
+Use this package when you want TCP or UDP over IPv4 or IPv6 from async Swift code without picking the waiting strategy at every call site. By default, IO.platform() waits for readiness (kqueue, epoll): in a load test on Linux, io_uring was slower.
 
 Class: composition.
 
