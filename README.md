@@ -10,9 +10,9 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/socket", branch: "main")`
 - `.product(name: "Socket", package: "socket")`
-- `.product(name: "Socket Blocking", package: "socket")`
-- `.product(name: "Socket Completion", package: "socket")`
-- `.product(name: "Socket Event", package: "socket")`
+- `.product(name: "Socket Blocking", package: "socket")`, which needs `traits: ["Blocking"]` on the `.package` line
+- `.product(name: "Socket Completion", package: "socket")`, which needs `traits: ["Completion"]` on the `.package` line
+- `.product(name: "Socket Event", package: "socket")`, which needs `traits: ["Event"]` on the `.package` line
 - `.product(name: "Socket IP Address", package: "socket")`
 
 ## Products
