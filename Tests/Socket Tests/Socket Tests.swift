@@ -159,6 +159,8 @@
             try await client.writer.write([Byte(bitPattern: 9)].span)
             let got = try await Stream.Laws.read(once: &accepted.connection.reader, maximum: 8)
             #expect(got.bytes == [Byte(bitPattern: 9)])
+            try await accepted.connection.writer.write([Byte(bitPattern: 8)].span)
+            #expect(try await Stream.Laws.read(once: &client.reader, maximum: 8).bytes == [Byte(bitPattern: 8)])
             await listener.close()
             await #expect(throws: Socket.Failure.right(.platform(.EADDRINUSE))) {
                 _ = try await Socket.Listener(on: address, io: io)
@@ -372,6 +374,73 @@
             let datagram = try await endpoint.receive(into: &output)
             let count = unsafe output.finalize(for: buffer)
             return (unsafe Array(buffer[..<count]), datagram)
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `one task receives on a connected endpoint while another sends on it`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let server = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io)
+            let client = try await Socket.Endpoint(to: #require(try server.address), io: io)
+            let sent = (0..<32 as Range<UInt8>).map { Byte(bitPattern: $0) }
+            let receiving = Task.immediate { () async throws -> [Byte] in
+                var bytes: [Byte] = []
+                for _ in sent.indices { bytes += try await Self.receive(client).bytes }
+                return bytes
+            }
+            defer { receiving.cancel() }
+            for byte in sent {
+                try await client.send([byte].span)
+                let request = try await Self.receive(server)
+                try await server.send(request.bytes.span, to: #require(request.datagram.peer))
+            }
+            #expect(try await receiving.value == sent)
+        }
+
+        final class Served {
+            var connection: Socket.Connection?
+
+            init(_ connection: consuming Socket.Connection) {
+                self.connection = consume connection
+            }
+        }
+
+        @Test
+        func `a connection is registered once with the event driver, and its waits make no further driver call`() async throws {
+            let counts = Socket.Counts()
+            let actor = Kernel.Event.Actor(source: try counts.source())
+            let io = IO<Socket.Capabilities>.events(on: actor)
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            let address = try #require(try listener.address)
+            let connections = 4
+            let before = actor.hops
+
+            for _ in 0..<connections {
+                var client = try await Socket.connect(to: address, io: io)
+                let accepted = try await listener.accept()
+                let served = Served(accepted.connection)
+                let echo = Task.immediate { () async throws in
+                    guard var server = served.connection.take() else { return }
+                    for _ in 0..<16 {
+                        let bytes = try await Stream.Laws.read(once: &server.reader, maximum: 8).bytes
+                        try await server.writer.write(bytes.span)
+                    }
+                    await server.close()
+                }
+                for round in 0..<16 as Range<UInt8> {
+                    try await client.writer.write([Byte(bitPattern: round)].span)
+                    #expect(try await Stream.Laws.read(once: &client.reader, maximum: 8).bytes == [Byte(bitPattern: round)])
+                }
+                try await echo.value
+                await client.close()
+            }
+            await listener.close()
+
+            #expect(actor.hops.subtract.saturating(before) > .zero, "the connections waited on the actor")
+            #expect(counts.add.load(ordering: .relaxed) == 1 + 2 * connections)
+            #expect(counts.remove.load(ordering: .relaxed) == 1 + 2 * connections)
+            #expect(counts.arm.load(ordering: .relaxed) == 0)
+            #expect(counts.modify.load(ordering: .relaxed) == 0)
+            await actor.shutdown()
         }
 
         @Test(arguments: Backend.allCases)
