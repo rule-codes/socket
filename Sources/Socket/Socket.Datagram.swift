@@ -1,16 +1,14 @@
-#if !os(Windows)
-    extension Socket {
+extension Socket {
 
-        public struct Datagram: Sendable {
+    public struct Datagram: Sendable {
 
-            public let peer: Address?
+        public let peer: Address?
 
-            public let isTruncated: Bool
+        public let isTruncated: Bool
 
-            public init(peer: Address?, isTruncated: Bool) {
-                self.peer = peer
-                self.isTruncated = isTruncated
-            }
+        public init(peer: Address?, isTruncated: Bool) {
+            self.peer = peer
+            self.isTruncated = isTruncated
         }
     }
-#endif
+}

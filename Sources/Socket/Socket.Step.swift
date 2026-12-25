@@ -1,75 +1,73 @@
-#if !os(Windows)
-    public import IO
-    import Ownership
-    import Stream
+public import IO
+import Ownership
+import Stream
 
-    extension Socket {
+extension Socket {
 
-        public static func connect(
-            toFirstOf addresses: [Address],
-            delay: Duration = .milliseconds(250),
-            io: IO<Capabilities>,
-            clock: some _Concurrency.Clock<Duration> = ContinuousClock()
-        ) async throws(Unreachable) -> Connection {
-            let order = alternating(addresses)
-            let winner = Ownership.Slot<Connection>()
-            let failures = await withTaskGroup(of: Step.self) { group in
-                var failures: [Int: Failure] = [:]
-                var next = 0
-                func start() {
-                    guard next < order.count else { return }
-                    let (index, address) = (next, order[next])
-                    next += 1
-                    group.addTask {
-                        do throws(Failure) {
-                            _ = winner.store(try await connect(to: address, io: io))
-                            return .connected
-                        } catch {
-                            return .failed(index, error)
-                        }
-                    }
-                    guard next < order.count else { return }
-                    group.addTask {
-                        do { try await clock.sleep(until: clock.now.advanced(by: delay), tolerance: nil) } catch {}
-                        return .waited(index)
+    public static func connect(
+        toFirstOf addresses: [Address],
+        delay: Duration = .milliseconds(250),
+        io: IO<Capabilities>,
+        clock: some _Concurrency.Clock<Duration> = ContinuousClock()
+    ) async throws(Unreachable) -> Connection {
+        let order = alternating(addresses)
+        let winner = Ownership.Slot<Connection>()
+        let failures = await withTaskGroup(of: Step.self) { group in
+            var failures: [Int: Failure] = [:]
+            var next = 0
+            func start() {
+                guard next < order.count else { return }
+                let (index, address) = (next, order[next])
+                next += 1
+                group.addTask {
+                    do throws(Failure) {
+                        _ = winner.store(try await connect(to: address, io: io))
+                        return .connected
+                    } catch {
+                        return .failed(index, error)
                     }
                 }
-                start()
-                steps: for await step in group {
-                    switch step {
-                    case .connected: break steps
-
-                    case .failed(let index, let failure):
-                        failures[index] = failure
-                        if index == next - 1, !Task.isCancelled { start() }
-
-                    case .waited(let index):
-                        if index == next - 1, !Task.isCancelled { start() }
-                    }
+                guard next < order.count else { return }
+                group.addTask {
+                    do { try await clock.sleep(until: clock.now.advanced(by: delay), tolerance: nil) } catch {}
+                    return .waited(index)
                 }
-                group.cancelAll()
-                return failures
             }
-            if let connection = winner.take() { return connection }
-            throw Unreachable(attempts: failures.sorted { $0.key < $1.key }.map { .init(address: order[$0.key], failure: $0.value) })
-        }
+            start()
+            steps: for await step in group {
+                switch step {
+                case .connected: break steps
 
-        static func alternating(_ addresses: [Address]) -> [Address] {
-            guard let family = addresses.first?.family else { return [] }
-            var same = ArraySlice(addresses.filter { $0.family == family })
-            var others = ArraySlice(addresses.filter { $0.family != family })
-            var order: [Address] = []
-            while !same.isEmpty || !others.isEmpty {
-                if let address = same.popFirst() { order.append(address) }
-                if let address = others.popFirst() { order.append(address) }
+                case .failed(let index, let failure):
+                    failures[index] = failure
+                    if index == next - 1, !Task.isCancelled { start() }
+
+                case .waited(let index):
+                    if index == next - 1, !Task.isCancelled { start() }
+                }
             }
-            return order
+            group.cancelAll()
+            return failures
         }
-
-        private enum Step: Sendable {
-            case connected
-            case failed(Int, Failure)
-            case waited(Int)
-        }
+        if let connection = winner.take() { return connection }
+        throw Unreachable(attempts: failures.sorted { $0.key < $1.key }.map { .init(address: order[$0.key], failure: $0.value) })
     }
-#endif
+
+    static func alternating(_ addresses: [Address]) -> [Address] {
+        guard let family = addresses.first?.family else { return [] }
+        var same = ArraySlice(addresses.filter { $0.family == family })
+        var others = ArraySlice(addresses.filter { $0.family != family })
+        var order: [Address] = []
+        while !same.isEmpty || !others.isEmpty {
+            if let address = same.popFirst() { order.append(address) }
+            if let address = others.popFirst() { order.append(address) }
+        }
+        return order
+    }
+
+    private enum Step: Sendable {
+        case connected
+        case failed(Int, Failure)
+        case waited(Int)
+    }
+}

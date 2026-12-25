@@ -1,3 +1,3 @@
-#if Blocking && !os(Windows)
+#if Blocking
     @_exported public import Socket
 #endif

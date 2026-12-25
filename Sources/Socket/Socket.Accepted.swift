@@ -1,17 +1,15 @@
-#if !os(Windows)
-    extension Socket {
+extension Socket {
 
-        @frozen
-        public struct Accepted: ~Copyable, Sendable {
+    @frozen
+    public struct Accepted: ~Copyable, Sendable {
 
-            public var connection: Connection
+        public var connection: Connection
 
-            public let peer: Address?
+        public let peer: Address?
 
-            init(connection: consuming Connection, peer: Address?) {
-                self.connection = connection
-                self.peer = peer
-            }
+        init(connection: consuming Connection, peer: Address?) {
+            self.connection = connection
+            self.peer = peer
         }
     }
-#endif
+}

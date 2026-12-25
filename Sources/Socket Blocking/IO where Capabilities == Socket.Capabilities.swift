@@ -1,4 +1,4 @@
-#if Blocking && !os(Windows)
+#if Blocking
     public import IO
     public import Socket
     public import Thread

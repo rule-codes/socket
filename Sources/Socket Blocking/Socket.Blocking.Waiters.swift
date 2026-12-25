@@ -1,4 +1,4 @@
-#if Blocking && !os(Windows)
+#if Blocking
     import Kernel
     import Kernel_Event
     import Socket
@@ -19,7 +19,7 @@
         var isOpen: Bool { state.withLock { $0.open } }
 
         func wait(
-            for interest: Kernel.Event.Interest,
+            for interest: Socket.Interest,
             on resource: Socket.Blocking,
             until deadline: Clock.Continuous.Deadline?
         ) async throws(Socket.Failure) {

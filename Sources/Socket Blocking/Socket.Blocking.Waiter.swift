@@ -1,4 +1,4 @@
-#if Blocking && !os(Windows)
+#if Blocking
     import Kernel
     import Kernel_Event
     import Socket
@@ -9,18 +9,29 @@
     extension Socket.Blocking {
 
         actor Waiter {
-            nonisolated let wakeup: Kernel.Wakeup.Channel
+            #if os(Windows)
+                nonisolated let wakeup: Wait
+                private let kernel: Wait
+            #else
+                nonisolated let wakeup: Kernel.Wakeup.Channel
+                private let kernel: Kernel.Event.Wait
+            #endif
             nonisolated private let executor = Thread::Thread.Executor(mode: .serial)
-            private let kernel: Kernel.Event.Wait
 
             init() throws(Socket.Failure) {
-                do throws(Kernel.Event.Driver.Error) {
-                    let kernel = try Kernel.Event.Wait()
-                    self.wakeup = kernel.wakeup
+                #if os(Windows)
+                    let kernel = try Wait()
+                    self.wakeup = kernel
                     self.kernel = kernel
-                } catch {
-                    throw Socket.Failure(error)
-                }
+                #else
+                    do throws(Kernel.Event.Driver.Error) {
+                        let kernel = try Kernel.Event.Wait()
+                        self.wakeup = kernel.wakeup
+                        self.kernel = kernel
+                    } catch {
+                        throw Socket.Failure(error)
+                    }
+                #endif
             }
         }
     }
@@ -32,7 +43,7 @@
         }
 
         func wait(
-            for interest: Kernel.Event.Interest,
+            for interest: Socket.Interest,
             on resource: Socket.Blocking,
             until deadline: Clock.Continuous.Deadline?,
             while waiters: Socket.Blocking.Waiters
@@ -49,34 +60,50 @@
                 case .success(.ready): return
                 case .success(.expired): throw .left(.timeout)
                 case .success(.woken): continue
-                case .failure(let error): throw Socket.Failure(error)
+                case .failure(let error): throw error
                 }
             }
         }
 
-        private func poll(
-            for interest: Kernel.Event.Interest,
-            on descriptor: borrowing Kernel.Descriptor,
-            until deadline: Clock.Continuous.Deadline?
-        ) -> Result<Kernel.Event.Wait.Outcome, Kernel.Event.Driver.Error> {
-            do throws(Kernel.Event.Driver.Error) {
-                return .success(try kernel.wait(for: interest, on: descriptor, until: deadline))
-            } catch {
-                return .failure(error)
+        #if os(Windows)
+            private func poll(
+                for interest: Socket.Interest,
+                on descriptor: borrowing Kernel.Socket.Descriptor,
+                until deadline: Clock.Continuous.Deadline?
+            ) -> Result<Socket.Blocking.Wait.Outcome, Socket.Failure> {
+                do throws(Socket.Failure) {
+                    return .success(try kernel.wait(for: interest, on: descriptor, until: deadline))
+                } catch {
+                    return .failure(error)
+                }
+            }
+        #else
+            private func poll(
+                for interest: Socket.Interest,
+                on descriptor: borrowing Kernel.Socket.Descriptor,
+                until deadline: Clock.Continuous.Deadline?
+            ) -> Result<Kernel.Event.Wait.Outcome, Socket.Failure> {
+                do throws(Kernel.Event.Driver.Error) {
+                    return .success(try kernel.wait(for: interest, on: descriptor, until: deadline))
+                } catch {
+                    return .failure(Socket.Failure(error))
+                }
+            }
+        #endif
+    }
+
+    #if !os(Windows)
+        extension Either where Left == Async.Lifecycle.Error, Right == Kernel.Event.Error {
+
+            fileprivate init(_ error: Kernel.Event.Driver.Error) {
+                self =
+                    switch error {
+                    case .platform(let code): .right(.platform(code))
+                    case .invalidDescriptor: .right(.invalidDescriptor)
+                    case .notRegistered: .right(.notRegistered)
+                    case .unsupportedPlatform: .right(.platform(.ENOTSUP))
+                    }
             }
         }
-    }
-
-    extension Either where Left == Async.Lifecycle.Error, Right == Kernel.Event.Error {
-
-        fileprivate init(_ error: Kernel.Event.Driver.Error) {
-            self =
-                switch error {
-                case .platform(let code): .right(.platform(code))
-                case .invalidDescriptor: .right(.invalidDescriptor)
-                case .notRegistered: .right(.notRegistered)
-                case .unsupportedPlatform: .right(.platform(.ENOTSUP))
-                }
-        }
-    }
+    #endif
 #endif

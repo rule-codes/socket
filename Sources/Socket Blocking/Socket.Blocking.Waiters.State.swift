@@ -1,4 +1,4 @@
-#if Blocking && !os(Windows)
+#if Blocking
     import Kernel
     import Kernel_Event
     import Socket

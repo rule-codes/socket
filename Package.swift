@@ -20,7 +20,7 @@ let package = Package(
     ],
     traits: [
         .trait(name: "Blocking", description: "Socket Blocking: IO.blocking(), sockets that wait on a thread per waiting call"),
-        .trait(name: "Completion", description: "Socket Completion: IO.completion(), sockets over io_uring on Linux, with leases of the kernel's own buffers"),
+        .trait(name: "Completion", description: "Socket Completion: IO.completion(), sockets over io_uring on Linux, with leases of the kernel's own buffers, and over a completion port on Windows"),
         .trait(name: "Event", description: "Socket Event: IO.events(), sockets that wait for readiness on Kernel.Event.Actor (kqueue, epoll)"),
         .trait(name: "IPAddress", description: "Socket IP Address: a socket address from an IP address and a port, and back"),
     ],
@@ -50,8 +50,10 @@ let package = Package(
         .target(
             name: "Socket",
             dependencies: [
+                .product(name: "Async Lifecycle", package: "async", condition: .when(platforms: [.windows])),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Either", package: "either", condition: .when(platforms: [.windows])),
                 .product(name: "IO", package: "io"),
                 .product(name: "Iterator", package: "iterator"),
                 .product(name: "Kernel", package: "kernel"),
@@ -68,8 +70,10 @@ let package = Package(
             name: "Socket Completion",
             dependencies: [
                 .target(name: "Socket"),
+                .product(name: "Async Lifecycle", package: "async", condition: .when(platforms: [.windows], traits: ["Completion"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Completion"])),
                 .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Completion"])),
+                .product(name: "Either", package: "either", condition: .when(platforms: [.windows], traits: ["Completion"])),
                 .product(name: "IO", package: "io", condition: .when(traits: ["Completion"])),
                 .product(name: "Kernel", package: "kernel", condition: .when(traits: ["Completion"])),
                 .product(name: "Kernel Completion", package: "kernel", condition: .when(traits: ["Completion"])),
@@ -95,6 +99,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Socket"),
                 .product(name: "Async Lifecycle", package: "async", condition: .when(traits: ["Blocking"])),
+                .product(name: "Byte", package: "byte", condition: .when(platforms: [.windows], traits: ["Blocking"])),
                 .product(name: "Either", package: "either", condition: .when(traits: ["Blocking"])),
                 .product(name: "IO", package: "io", condition: .when(traits: ["Blocking"])),
                 .product(name: "Kernel", package: "kernel", condition: .when(traits: ["Blocking"])),

@@ -1,16 +1,16 @@
-#if Blocking && !os(Windows)
-    import Kernel
-    package import Kernel_Event
+#if Blocking
+    package import Kernel
+    import Kernel_Event
     package import Socket
 
     extension Socket {
 
         package final class Blocking: Sendable {
-            package let descriptor: Kernel.Descriptor
+            package let descriptor: Kernel.Socket.Descriptor
             let waiters: Waiters
             let timeout: Duration?
 
-            init(_ descriptor: consuming Kernel.Descriptor, waiters: Waiters, timeout: Duration?) throws(Failure) {
+            init(_ descriptor: consuming Kernel.Socket.Descriptor, waiters: Waiters, timeout: Duration?) throws(Failure) {
                 guard waiters.isOpen else { throw .left(.shutdown) }
                 try Attempt.prepare(descriptor)
                 self.descriptor = descriptor
@@ -23,8 +23,8 @@
     extension Socket.Blocking: Socket.Waiting {
 
         package func perform<Value: ~Copyable>(
-            for interest: Kernel.Event.Interest,
-            _ attempt: (borrowing Kernel.Descriptor) throws(Socket.Failure) -> Value?
+            for interest: Socket.Interest,
+            _ attempt: (borrowing Kernel.Socket.Descriptor) throws(Socket.Failure) -> Value?
         ) async throws(Socket.Failure) -> Value {
             let deadline = timeout.map { Clock.Continuous.Deadline.after($0, from: Clock.Continuous.now) }
             while true {
