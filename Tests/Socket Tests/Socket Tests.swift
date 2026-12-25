@@ -365,7 +365,7 @@
             func `a blocking wait with no descriptor left fails with the system's error`() async {
                 await #expect(processExitsWith: .success) {
                     let failure = try await `Socket Tests`.readingWithNoDescriptorLeft()
-                    precondition(failure == .right(.platform(.EMFILE)), "\(String(describing: failure))")
+                    precondition(failure == .right(.platform(.EMFILE)), "\(Swift.String(describing: failure))")
                 }
             }
 
@@ -554,7 +554,7 @@
             }
         #endif
 
-        static func name(_ address: Socket.Address?) -> String {
+        static func name(_ address: Socket.Address?) -> Swift.String {
             switch address {
             case .ipv4(let address): "ipv4 \(address.address) \(address.port)"
             case .ipv6(let address): "ipv6 \(address.segments) \(address.port)"
@@ -646,7 +646,7 @@
                     }
                 },
                 writing: { writer in
-                    let names: [String]
+                    let names: [Swift.String]
                     do throws(Socket.Failure) {
                         names = [Self.name(try writer.address), Self.name(try writer.peer)]
                     } catch {
