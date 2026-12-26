@@ -25,33 +25,5 @@ jobs:
     if: ${{ !github.event.repository.private }}
     name: ci / matrix
     uses: rule-codes/.github/.github/workflows/swift-ci.yml@main
-
-  # The Linux job above compiles no code for Windows. This job builds the package on Windows and runs its tests there,
-  # with the setup of rule's Windows build (rule-codes/rule, release-windows.yml).
-  windows:
-    if: ${{ !github.event.repository.private }}
-    name: Build · Windows
-    runs-on: windows-latest
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: SwiftyLab/setup-swift@38f54a76b70d989321de9dc7c840618c08cf56e9 # v1.14.0
-        with:
-          swift-version: "6.4"
-          cache-snapshot: false
-      - name: Build and test
-        run: |
-          git config --global core.longpaths true
-          swift --version
-          # SwiftPM on Windows can crash while it fetches (rule-codes/toolchain-issues#90): resolve alone, up to four times.
-          for attempt in 1 2 3 4; do
-            status=0
-            swift package resolve --scratch-path C:/b || status=$?
-            case "$status" in 127|132|139) ;; *) break ;; esac
-            echo "swift package resolve crashed (exit $status), attempt $attempt"
-          done
-          if [ "$status" -ne 0 ]; then exit "$status"; fi
-          swift test -c release --enable-all-traits --build-system native --scratch-path C:/b
+    with:
+      windows: true
