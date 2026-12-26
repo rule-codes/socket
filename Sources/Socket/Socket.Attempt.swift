@@ -208,12 +208,15 @@ extension Socket {
             }
         }
 
+        // SOURCE: Microsoft Win32 API, winsock2.h, SO_SNDBUF: while less than the buffer waits, a send is taken whole, whatever its size. So one send takes a piece, or a write would not wait for its reader.
+        package static var piece: Int { 65_536 }
+
         package static func write(
             _ descriptor: borrowing Kernel.Socket.Descriptor,
             _ bytes: Span<Byte>
         ) throws(Socket.Failure) -> Cardinal? {
             do throws(Kernel.Socket.Error) {
-                return try Winsock.send(descriptor, from: bytes)
+                return try Winsock.send(descriptor, from: bytes.extracting(first: piece))
             } catch {
                 return try refused(error)
             }

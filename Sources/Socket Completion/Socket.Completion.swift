@@ -195,7 +195,7 @@
             guard !Task.isCancelled else { throw .left(.cancelled) }
             guard !actor.isShutdown else { throw .left(.shutdown) }
             if let count = try Socket.Attempt.write(descriptor, bytes) { return count }
-            let room = Room(bytes.extracting(first: 65_536))
+            let room = Room(bytes.extracting(first: Socket.Attempt.piece))
             let (end, ending) = AsyncStream<Never>.makeStream()
             let sending = Task { () async -> Result<Cardinal, Socket.Failure> in
                 defer {
