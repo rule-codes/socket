@@ -76,7 +76,7 @@ extension Socket {
                     return try Kernel.Socket.Accept.accept(descriptor)
                 } catch  where error.code == .ECONNABORTED {
                     continue
-                } catch  where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
+                } catch  where error.code == .EAGAIN {
                     return nil
                 } catch {
                     throw .right(Kernel.Event.Error(error))
@@ -153,7 +153,7 @@ extension Socket {
         ) throws(Socket.Failure) -> Value? {
             do throws(Kernel.Socket.Error) {
                 return try body()
-            } catch  where error.code == .EAGAIN || error.code == .EWOULDBLOCK {
+            } catch  where error.code == .EAGAIN {
                 return nil
             } catch  where error.code == .EPIPE {
                 throw .right(.writeClosed)
@@ -163,14 +163,12 @@ extension Socket {
         }
 
         private static func drain(_ descriptor: borrowing Kernel.Descriptor) {
-            withUnsafeTemporaryAllocation(of: Byte.self, capacity: 1 << 14) { buffer in
-                unsafe buffer.initialize(repeating: Byte(0))
-                var span = unsafe buffer.mutableSpan
-                for _ in 0..<64 {
-                    do throws(Kernel.Socket.Error) {
-                        guard try Kernel.Socket.Receive.receive(descriptor, into: &span, options: .dontWait) > 0 else { return }
-                    } catch { return }
-                }
+            var bytes = InlineArray<16_384, Byte>(repeating: Byte(0))
+            var span = bytes.mutableSpan
+            for _ in 0..<64 {
+                do throws(Kernel.Socket.Error) {
+                    guard try Kernel.Socket.Receive.receive(descriptor, into: &span, options: .dontWait) > 0 else { return }
+                } catch { return }
             }
         }
     }

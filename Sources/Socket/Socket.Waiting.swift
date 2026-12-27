@@ -58,7 +58,11 @@ extension Socket.Capabilities {
             peer: { handle throws(Socket.Failure) in
                 try Socket.Attempt.peer(handle.resource(as: type).descriptor)
             },
-            end: { handle, how in Socket.Attempt.end(handle.resource(as: type).descriptor, how) },
+            end: { handle, how in
+                do throws(Socket.Failure) {
+                    Socket.Attempt.end(try handle.resource(as: type).descriptor, how)
+                } catch {}
+            },
             close: close
         )
     }

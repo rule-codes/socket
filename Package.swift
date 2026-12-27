@@ -134,6 +134,7 @@ let package = Package(
                 .product(name: "Kernel Event", package: "kernel"),
                 .product(name: "Kernel Memory Allocation", package: "kernel"),
                 .product(name: "Memory", package: "memory", condition: .when(traits: ["Completion"])),
+                .product(name: "Ownership", package: "ownership"),
                 .product(name: "Pair", package: "pair"),
                 .product(name: "Stream", package: "stream"),
                 .product(name: "Stream Test Support", package: "stream"),

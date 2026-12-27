@@ -11,10 +11,10 @@ extension Socket {
 
 extension Socket.Handle {
 
-    public func resource<Resource: AnyObject & Sendable>(as type: Resource.Type = Resource.self) -> Resource {
-        guard let resource = resource as? Resource else {
-            preconditionFailure("a Socket.Handle works only with the IO that opened it")
-        }
+    public func resource<Resource: AnyObject & Sendable>(
+        as type: Resource.Type = Resource.self
+    ) throws(Socket.Failure) -> Resource {
+        guard let resource = resource as? Resource else { throw .right(.invalidDescriptor) }
         return resource
     }
 }

@@ -29,5 +29,19 @@
             #expect(socket.port == 8443)
             #expect(IP.Address(address) == .v6(.loopback))
         }
+
+        @Test
+        func `an IPv6 address keeps its family, its length and its value through the kernel's storage`() throws {
+            let address = Socket.Address(.v6(.loopback), port: 8443)
+            #expect(address.family == .inet6)
+            #expect(address.length == Kernel.Socket.Address.IPv6.size)
+            let back = try #require(Socket.Address(address.storage))
+            #expect(IP.Address(back) == .v6(.loopback))
+        }
+
+        @Test
+        func `a Unix path is no IP address`() throws {
+            #expect(IP.Address(.unix(try Kernel.Socket.Address.Unix(path: "/tmp/none"))) == nil)
+        }
     }
 #endif

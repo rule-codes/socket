@@ -33,8 +33,8 @@ extension Socket.Reader {
 extension Socket.Reader: Stream.Reader {
 
     public mutating func read(into output: inout OutputSpan<Byte>) async throws(Socket.Failure) -> Void? {
-        precondition(!output.isFull, "a read needs free capacity")
         if ended { return () }
+        guard !output.isFull else { return nil }
         ended = try await half.io.capabilities.read(half.handle, &output) == .zero
         return ended ? () : nil
     }

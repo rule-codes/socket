@@ -4,6 +4,7 @@
     import Clock_Concurrency
     import IO
     import Kernel
+    import Ownership
     import Socket
     import Socket_Blocking
     #if Completion && os(Linux)
@@ -38,18 +39,19 @@
             static func connection(_ seed: Int, client: consuming Socket.Connection, server: consuming Socket.Accepted) async throws {
                 let mine = payload(seed, 1 + seed % size)
                 let theirs = payload(seed &+ 7, 1 + (seed &* 3) % size)
-                let box = Box(server)
+                let handed = Ownership.Slot(server)
                 let peer = Task { () async throws -> Bool in
-                    let header = try await read(2, from: &box.accepted.connection.reader)
+                    guard var accepted = handed.take() else { return false }
+                    let header = try await read(2, from: &accepted.connection.reader)
                     let seed = Int(header[0].underlying) | Int(header[1].underlying) << 8
                     let mine = payload(seed, 1 + seed % size)
                     let theirs = payload(seed &+ 7, 1 + (seed &* 3) % size)
-                    try await box.accepted.connection.writer.write(theirs.span)
-                    let got = try await read(mine.count, from: &box.accepted.connection.reader)
-                    try await box.accepted.connection.writer.write([Byte(bitPattern: 9)].span)
-                    _ = try await read(1, from: &box.accepted.connection.reader)
+                    try await accepted.connection.writer.write(theirs.span)
+                    let got = try await read(mine.count, from: &accepted.connection.reader)
+                    try await accepted.connection.writer.write([Byte(bitPattern: 9)].span)
+                    _ = try await read(1, from: &accepted.connection.reader)
                     try await Task.sleep(for: .milliseconds(seed % 3))
-                    try await box.accepted.connection.writer.write([Byte(bitPattern: 5)].span)
+                    try await accepted.connection.writer.write([Byte(bitPattern: 5)].span)
                     return got == mine
                 }
                 try await client.writer.write(([Byte(bitPattern: UInt8(seed & 255)), Byte(bitPattern: UInt8(seed >> 8))] + mine).span)
@@ -64,11 +66,6 @@
                 #expect(try await read(1, from: &client.reader) == [Byte(bitPattern: 5)])
                 #expect(try await peer.value)
                 await client.close()
-            }
-
-            final class Box: @unchecked Sendable {
-                var accepted: Socket.Accepted
-                init(_ accepted: consuming Socket.Accepted) { self.accepted = accepted }
             }
 
             @Test(arguments: `Socket Tests`.Backend.allCases)

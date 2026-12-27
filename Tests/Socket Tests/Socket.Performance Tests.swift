@@ -4,6 +4,7 @@
     import Byte
     import IO
     import Kernel
+    import Ownership
     import Socket
     import Socket_Blocking
     #if Completion && os(Linux)
@@ -20,7 +21,7 @@
         @Suite(.serialized, .timeLimit(.minutes(5)))
         struct Latency {
 
-            final class Echo: @unchecked Sendable {
+            actor Echo {
                 var client: Socket.Connection?
                 var listener: Socket.Listener?
                 let server: Task<Void, Never>
@@ -29,28 +30,33 @@
                     let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
                     let client = try await Socket.connect(to: try #require(try listener.address), io: io)
                     let accepted = try await listener.accept()
-                    let box = Accepted(accepted)
+                    let handed = Ownership.Slot(accepted)
                     self.listener = consume listener
                     self.client = consume client
                     self.server = Task {
+                        guard var accepted = handed.take() else { return }
                         let byte = [Byte(bitPattern: 1)]
                         do {
-                            while try await Stream.Laws.read(once: &box.accepted.connection.reader, maximum: 1).bytes.count == 1 {
-                                try await box.accepted.connection.writer.write(byte.span)
+                            while try await Stream.Laws.read(once: &accepted.connection.reader, maximum: 1).bytes.count == 1 {
+                                try await accepted.connection.writer.write(byte.span)
                             }
                         } catch {}
                     }
                 }
 
                 func rounds(_ count: Int) async {
+                    guard var client = client.take() else { return }
                     let byte = [Byte(bitPattern: 2)]
-                    await #expect(throws: Never.self) {
+                    do throws(Socket.Failure) {
                         for _ in 0..<count {
-                            try await self.client!.writer.write(byte.span)
-                            let got = try await Stream.Laws.read(once: &self.client!.reader, maximum: 1)
+                            try await client.writer.write(byte.span)
+                            let got = try await Stream.Laws.read(once: &client.reader, maximum: 1)
                             #expect(got.bytes.count == 1)
                         }
+                    } catch {
+                        Issue.record(error)
                     }
+                    self.client = consume client
                 }
 
                 func close() async {
@@ -58,11 +64,6 @@
                     await server.value
                     await listener.take()?.close()
                 }
-            }
-
-            final class Accepted: @unchecked Sendable {
-                var accepted: Socket.Accepted
-                init(_ accepted: consuming Socket.Accepted) { self.accepted = accepted }
             }
 
             static func echo(_ name: Swift.String, io: IO<Socket.Capabilities>) async throws {

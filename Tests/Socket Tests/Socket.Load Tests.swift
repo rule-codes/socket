@@ -3,13 +3,11 @@
     import Benchmark_Clock
     import Byte
     import Cardinal
-    #if canImport(Glibc)
-        import Glibc
-    #endif
     import IO
     import Kernel
     import Kernel_Memory_Allocation
     import Memory
+    import Ownership
     import Socket
     import Socket_Blocking
     import Socket_Completion
@@ -92,18 +90,19 @@
             static func echoes(_ count: Int, read: Read, io: IO<Socket.Capabilities>) async throws -> Duration {
                 let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
                 var client = try await Socket.connect(to: try #require(try listener.address), io: io)
-                let echo = Echo(try await listener.accept())
+                let handed = Ownership.Slot(try await listener.accept())
                 let server = Task {
+                    guard var accepted = handed.take() else { return }
                     let byte = [Byte(bitPattern: 1)]
                     for _ in 0..<count {
                         switch read {
                         case .copy:
-                            guard try await Stream.Laws.read(once: &echo.accepted.connection.reader, maximum: 1).bytes.count == 1 else { return }
+                            guard try await Stream.Laws.read(once: &accepted.connection.reader, maximum: 1).bytes.count == 1 else { return }
 
                         case .lease:
-                            guard try await echo.accepted.connection.reader.lease() != nil else { return }
+                            guard try await accepted.connection.reader.lease() != nil else { return }
                         }
-                        try await echo.accepted.connection.writer.write(byte.span)
+                        try await accepted.connection.writer.write(byte.span)
                     }
                 }
                 let byte = [Byte(bitPattern: 2)]
@@ -119,11 +118,6 @@
                 #expect(received == count)
                 await listener.close()
                 return elapsed
-            }
-
-            final class Echo: @unchecked Sendable {
-                var accepted: Socket.Accepted
-                init(_ accepted: consuming Socket.Accepted) { self.accepted = accepted }
             }
 
             static func median(_ body: () async throws -> Duration) async throws -> Duration {
@@ -174,58 +168,72 @@
                 let slowest: Duration
             }
 
-            // SAFETY: one task at a time uses the connection and its buffer: the bursts run one after another.
-            @safe final class End: @unchecked Sendable {
-                var connection: Socket.Connection?
-                let buffer: UnsafeMutableBufferPointer<Byte>
+            actor End {
+                private var connection: Socket.Connection?
+                private let size: Int
 
                 init(_ connection: consuming Socket.Connection, size: Int) {
                     self.connection = consume connection
-                    unsafe self.buffer = .allocate(capacity: size)
-                    unsafe buffer.initialize(repeating: Byte(bitPattern: 1))
+                    self.size = size
                 }
 
-                deinit { unsafe buffer.deallocate() }
+                func answer() async throws(Socket.Failure) {
+                    guard var connection = connection.take() else { return }
+                    let buffer = unsafe Self.buffer(size)
+                    defer { unsafe buffer.deallocate() }
+                    while try await unsafe Self.receive(into: buffer, from: &connection.reader) {
+                        try await connection.writer.write(unsafe UnsafeBufferPointer(buffer).span)
+                    }
+                }
 
-                func receive() async throws(Socket.Failure) -> Bool {
+                func ask(_ count: Int) async throws(Socket.Failure) -> [Duration] {
+                    guard var connection = connection.take() else { return [] }
+                    let buffer = unsafe Self.buffer(size)
+                    defer { unsafe buffer.deallocate() }
+                    var latencies: [Duration] = []
+                    latencies.reserveCapacity(count)
+                    let clock = ContinuousClock()
+                    for _ in 0..<count {
+                        let start = clock.now
+                        try await connection.writer.write(unsafe UnsafeBufferPointer(buffer).span)
+                        guard try await unsafe Self.receive(into: buffer, from: &connection.reader) else { break }
+                        latencies.append(clock.now - start)
+                    }
+                    self.connection = consume connection
+                    return latencies
+                }
+
+                func close() async {
+                    await connection.take()?.close()
+                }
+
+                private static func buffer(_ size: Int) -> UnsafeMutableBufferPointer<Byte> {
+                    let buffer = UnsafeMutableBufferPointer<Byte>.allocate(capacity: size)
+                    unsafe buffer.initialize(repeating: Byte(bitPattern: 1))
+                    return unsafe buffer
+                }
+
+                private static func receive(
+                    into buffer: UnsafeMutableBufferPointer<Byte>,
+                    from reader: inout Socket.Reader
+                ) async throws(Socket.Failure) -> Bool {
                     var filled = 0
-                    while unsafe filled < buffer.count {
+                    while filled < buffer.count {
                         var output = unsafe OutputSpan(buffer: UnsafeMutableBufferPointer(rebasing: buffer[filled...]), initializedCount: 0)
-                        let ended = try await connection!.reader.read(into: &output) != nil
+                        let ended = try await reader.read(into: &output) != nil
                         filled += output.count
                         if ended { return false }
                     }
                     return true
                 }
-
-                func send() async throws(Socket.Failure) {
-                    try await connection!.writer.write(unsafe UnsafeBufferPointer(buffer).span)
-                }
-            }
-
-            static func processor() -> Duration {
-                var time = timespec()
-                unsafe clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &time)
-                return .seconds(time.tv_sec) + .nanoseconds(time.tv_nsec)
             }
 
             static func sample(_ clients: [End], each: Int) async throws -> Sample {
-                let time = processor()
+                let time = Clock.CPU.Process.now()
                 let count = try Memory.Allocation.Count.capture()
                 let latencies = try await withThrowingTaskGroup(of: [Duration].self) { group in
                     for client in clients {
-                        group.addTask {
-                            var latencies: [Duration] = []
-                            latencies.reserveCapacity(each)
-                            let clock = ContinuousClock()
-                            for _ in 0..<each {
-                                let start = clock.now
-                                try await client.send()
-                                guard try await client.receive() else { break }
-                                latencies.append(clock.now - start)
-                            }
-                            return latencies
-                        }
+                        group.addTask { try await client.ask(each) }
                     }
                     var all: [Duration] = []
                     all.reserveCapacity(clients.count * each)
@@ -233,7 +241,7 @@
                     return all
                 }
                 let allocations = try Memory.Allocation.Count.capture().since(count).calls
-                let used = processor() - time
+                let used = Clock.CPU.Process.now().offset - time.offset
                 #expect(latencies.count == clients.count * each)
                 let sorted = latencies.sorted()
                 return Sample(processor: used, allocations: allocations, slowest: sorted[sorted.count * 99 / 100])
@@ -257,11 +265,7 @@
                     let accepted = try await listener.accept()
                     let server = End(accepted.connection, size: level.size)
                     clients.append(End(client, size: level.size))
-                    servers.append(
-                        Task {
-                            while try await server.receive() { try await server.send() }
-                        }
-                    )
+                    servers.append(Task { try await server.answer() })
                 }
                 // SAFETY: a lock, since each burst appends from a detached task that the measuring thread only waits for.
                 let samples = Mutex<[Sample]>([])
@@ -275,7 +279,7 @@
                         }
                     }
                 }
-                for client in ends { await client.connection.take()?.close() }
+                for client in ends { await client.close() }
                 for server in servers { try await server.value }
                 await listener.close()
                 await io.runner.shutdown()

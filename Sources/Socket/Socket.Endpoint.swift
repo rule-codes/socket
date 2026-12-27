@@ -48,8 +48,7 @@ extension Socket.Endpoint {
     }
 
     public func receive(into output: inout OutputSpan<Byte>) async throws(Socket.Failure) -> Socket.Datagram {
-        precondition(!output.isFull, "a datagram needs free capacity")
-        return try await io.capabilities.receive(handle, &output)
+        try await io.capabilities.receive(handle, &output)
     }
 
     public consuming func close() async {

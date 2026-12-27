@@ -14,11 +14,10 @@ extension Socket {
         let winner = Ownership.Slot<Connection>()
         let failures = await withTaskGroup(of: Step.self) { group in
             var failures: [Int: Failure] = [:]
-            var next = 0
+            var rest = order[...]
             func start() {
-                guard next < order.count else { return }
-                let (index, address) = (next, order[next])
-                next += 1
+                guard let address = rest.popFirst() else { return }
+                let index = rest.startIndex
                 group.addTask {
                     do throws(Failure) {
                         _ = winner.store(try await connect(to: address, io: io))
@@ -27,9 +26,9 @@ extension Socket {
                         return .failed(index, error)
                     }
                 }
-                guard next < order.count else { return }
+                guard !rest.isEmpty else { return }
                 group.addTask {
-                    do { try await clock.sleep(until: clock.now.advanced(by: delay), tolerance: nil) } catch {}
+                    await wait(delay, on: clock)
                     return .waited(index)
                 }
             }
@@ -40,17 +39,31 @@ extension Socket {
 
                 case .failed(let index, let failure):
                     failures[index] = failure
-                    if index == next - 1, !Task.isCancelled { start() }
+                    if failures.count == order.count { break steps }
+                    if index == rest.startIndex, !Task.isCancelled { start() }
 
                 case .waited(let index):
-                    if index == next - 1, !Task.isCancelled { start() }
+                    if index == rest.startIndex, !Task.isCancelled { start() }
                 }
             }
             group.cancelAll()
             return failures
         }
         if let connection = winner.take() { return connection }
-        throw Unreachable(attempts: failures.sorted { $0.key < $1.key }.map { .init(address: order[$0.key], failure: $0.value) })
+        throw Unreachable(
+            attempts: zip(1..., order).compactMap { index, address in
+                failures[index].map { .init(address: address, failure: $0) }
+            }
+        )
+    }
+
+    private static func wait(_ delay: Duration, on clock: some _Concurrency.Clock<Duration>) async {
+        var rest = delay
+        while rest > .zero {
+            let part = min(rest, .seconds(86_400))
+            do { try await clock.sleep(for: part) } catch { return }
+            rest -= part
+        }
     }
 
     static func alternating(_ addresses: [Address]) -> [Address] {

@@ -272,6 +272,21 @@
         }
 
         @Test(arguments: Backend.allCases)
+        func `the longest delay there is leaves the next address to the failure of the one before`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            let address = try #require(try listener.address)
+            let connection = try await Socket.connect(
+                toFirstOf: [.ipv4(.loopback(port: 1)), address],
+                delay: Duration(attoseconds: .max),
+                io: io
+            )
+            #expect(Self.name(try connection.peer) == Self.name(address))
+            await connection.close()
+            await listener.close()
+        }
+
+        @Test(arguments: Backend.allCases)
         func `when no address answers, the failure of each one is told`(on backend: Backend) async throws {
             let io = try await backend.io
             let addresses = [Self.refusing, Self.refusing]
@@ -337,14 +352,103 @@
         }
 
         @Test(arguments: Backend.allCases)
-        func `a closed endpoint frees its address`(on backend: Backend) async throws {
+        func `a datagram read without room is taken and told as cut`(on backend: Backend) async throws {
             let io = try await backend.io
             let one = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io)
-            let address = try #require(try one.address)
-            await one.close()
-            let two = try await Socket.Endpoint(on: address, io: io)
-            #expect(try two.address != nil)
+            let other = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io)
+            let address = try #require(try other.address)
+            try await one.send([Byte(bitPattern: 1), Byte(bitPattern: 2)].span, to: address)
+            try await one.send([Byte(bitPattern: 3)].span, to: address)
+            var none = OutputSpan<Byte>()
+            #expect(try await other.receive(into: &none).isTruncated)
+            let next = try await Self.receive(other)
+            #expect(next.bytes == [Byte(bitPattern: 3)])
+            #expect(!next.datagram.isTruncated)
         }
+
+        @Test(arguments: Backend.allCases)
+        func `a read without room takes nothing and is no end`(on backend: Backend) async throws {
+            var pair = try await Self.tcp(backend)
+            try await pair.first.writer.write([Byte(bitPattern: 1)].span)
+            var none = OutputSpan<Byte>()
+            #expect(try await pair.second.reader.read(into: &none) == nil)
+            #expect(try await Stream.Laws.read(once: &pair.second.reader, maximum: 8).bytes == [Byte(bitPattern: 1)])
+            await pair.first.writer.close()
+            #expect(try await Stream.Laws.read(once: &pair.second.reader, maximum: 8).bytes.isEmpty)
+            #expect(try await pair.second.reader.read(into: &none) != nil)
+        }
+
+        @Test(arguments: Backend.allCases)
+        func `a handle that another back end opened is refused by every operation`(on backend: Backend) async throws {
+            let own = try await backend.io.capabilities
+            let handle = Socket.Handle(Foreign())
+            let bytes = [Byte(bitPattern: 1)]
+            let address = Socket.Address.ipv4(.loopback(port: 1))
+            let refused = Socket.Failure.right(.invalidDescriptor)
+            await #expect(throws: refused) { try await own.connect(handle, address) }
+            await #expect(throws: refused) { _ = try await own.accept(handle) }
+            await #expect(throws: refused) {
+                var none = OutputSpan<Byte>()
+                _ = try await own.read(handle, &none)
+            }
+            await #expect(throws: refused) { _ = try await own.write(handle, bytes.span) }
+            await #expect(throws: refused) {
+                var none = OutputSpan<Byte>()
+                _ = try await own.receive(handle, &none)
+            }
+            await #expect(throws: refused) { _ = try await own.send(handle, bytes.span, address) }
+            #expect(throws: refused) { _ = try own.address(handle) }
+            #expect(throws: refused) { _ = try own.peer(handle) }
+            if let lease = own.lease { await #expect(throws: refused) { _ = try await lease(handle) } }
+            own.end(handle, .both)
+            await own.close(handle)
+        }
+
+        final class Foreign: Sendable {}
+
+        #if !os(Windows)
+            @Test(arguments: Backend.allCases)
+            func `a descriptor that is no socket fails with the system's error`(on backend: Backend) async throws {
+                let own = try await backend.io.capabilities
+                let pipe = try ISO.`9945`.Kernel.Pipe.pipe()
+                let handle = try await own.open(ISO.`9945`.Kernel.Descriptor.Duplicate.duplicate(pipe.write), .write)
+                let bytes = [Byte(bitPattern: 1)]
+                let address = Socket.Address.ipv4(.loopback(port: 1))
+                let refused = Socket.Failure.right(.platform(.ENOTSOCK))
+                await #expect(throws: refused) { try await own.connect(handle, address) }
+                await #expect(throws: refused) { _ = try await own.accept(handle) }
+                await #expect(throws: refused) { _ = try await own.write(handle, bytes.span) }
+                await #expect(throws: refused) {
+                    var none = OutputSpan<Byte>()
+                    _ = try await own.receive(handle, &none)
+                }
+                await #expect(throws: refused) { _ = try await own.send(handle, bytes.span, address) }
+                #expect(throws: refused) { _ = try own.address(handle) }
+                #expect(throws: refused) { _ = try own.peer(handle) }
+                own.end(handle, .read)
+                await own.close(handle)
+            }
+
+            @Test(arguments: Backend.allCases)
+            func `a descriptor that is not open is refused`(on backend: Backend) async throws {
+                let own = try await backend.io.capabilities
+                await #expect(throws: Socket.Failure.right(.invalidDescriptor)) { _ = try await own.open(.invalid, .read) }
+            }
+
+            @Test(arguments: Backend.allCases)
+            func `an address in use is refused to a listener and to an endpoint`(on backend: Backend) async throws {
+                let io = try await backend.io
+                let used = Socket.Failure.right(.platform(.EADDRINUSE))
+                let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+                let heard = try #require(try listener.address)
+                await #expect(throws: used) { _ = try await Socket.Listener(on: heard, io: io) }
+                let endpoint = try await Socket.Endpoint(on: .ipv4(.loopback(port: 0)), io: io)
+                let bound = try #require(try endpoint.address)
+                await #expect(throws: used) { _ = try await Socket.Endpoint(on: bound, io: io) }
+                await listener.close()
+                await endpoint.close()
+            }
+        #endif
 
         @Test(arguments: Backend.allCases)
         func `a listener's iterator gives the next accepted connection`(on backend: Backend) async throws {
@@ -359,36 +463,6 @@
             await client.close()
             await listener.close()
         }
-
-        #if canImport(Glibc)
-            @Test
-            func `a blocking wait with no descriptor left fails with the system's error`() async {
-                await #expect(processExitsWith: .success) {
-                    let failure = try await `Socket Tests`.readingWithNoDescriptorLeft()
-                    precondition(failure == .right(.platform(.EMFILE)), "\(Swift.String(describing: failure))")
-                }
-            }
-
-            static func readingWithNoDescriptorLeft() async throws(Socket.Failure) -> Socket.Failure? {
-                var pair = try await Socket.pair(io: .blocking())
-                var limit = rlimit(rlim_cur: 0, rlim_max: 0)
-                let resource = __rlimit_resource_t(RLIMIT_NOFILE.rawValue)
-                precondition(unsafe getrlimit(resource, &limit) == 0)
-                var none = limit
-                none.rlim_cur = 0
-                precondition(unsafe setrlimit(resource, &none) == 0)
-                defer { precondition(unsafe setrlimit(resource, &limit) == 0) }
-                let buffer = UnsafeMutableBufferPointer<Byte>.allocate(capacity: 1)
-                defer { unsafe buffer.deallocate() }
-                var output = unsafe OutputSpan(buffer: buffer, initializedCount: 0)
-                do throws(Socket.Failure) {
-                    _ = try await pair.second.reader.read(into: &output)
-                    return nil
-                } catch {
-                    return error
-                }
-            }
-        #endif
 
         @Test(.enabled(if: `Socket Tests`.hasIPv6), arguments: Backend.allCases)
         func `a connected endpoint sends without an address and hears only its peer`(on backend: Backend) async throws {

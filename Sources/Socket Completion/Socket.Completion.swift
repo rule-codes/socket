@@ -6,22 +6,20 @@
     import Kernel_Event
     import Memory
     import Socket
+    import Synchronization
     import Thread_Completion
     import Thread_Lease
 
     extension Socket {
 
-        // SAFETY: on Linux the actor's thread alone touches `accepting` while a listener is open, and `receiving`, `rest` and `offset` while a reader is; the close, the end or the deinit that takes them comes after the last call that used them. On Windows nothing in it changes.
-        final class Completion: @unchecked Sendable {
+        final class Completion: Sendable {
             let descriptor: Kernel.Socket.Descriptor
             let actor: Kernel.Completion.Actor
             #if os(Windows)
                 let kind: Kernel.Socket.Kind
             #else
-                var accepting: Kernel.Completion.Actor.Series?
-                var receiving: Kernel.Completion.Actor.Series?
-                var rest: Kernel.Lease?
-                var offset = 0
+                // SAFETY: the actor's thread reads and accepts, and any thread ends or closes; the lock is held for one change of the state.
+                let state = Mutex(State())
             #endif
 
             init(_ descriptor: consuming Kernel.Socket.Descriptor, actor: Kernel.Completion.Actor) throws(Failure) {
@@ -40,6 +38,7 @@
 
             deinit {
                 #if os(Linux)
+                    let (accepting, receiving) = state.withLock { ($0.accepting, $0.receiving) }
                     if let accepting { actor.release(accepting) }
                     if let receiving { actor.release(receiving) }
                 #endif
@@ -65,14 +64,24 @@
 
         func end(_ how: Kernel.Socket.Shutdown.How) {
             if how == .read {
-                if let series = receiving.take() { actor.release(series) }
-                rest = nil
+                let series = state.withLock { state in
+                    state.isEnded = true
+                    state.rest = nil
+                    return state.receiving.take()
+                }
+                if let series { actor.release(series) }
             }
             Socket.Attempt.end(descriptor, how)
         }
 
+        func keep(_ rest: consuming Rest) {
+            guard !rest.isEmpty else { return }
+            var rest: Rest? = consume rest
+            state.withLock { if !$0.isEnded { $0.rest = rest.take() } }
+        }
+
         static func close(_ socket: consuming Socket.Completion) async {
-            let (actor, series) = (socket.actor, socket.accepting)
+            let (actor, series) = (socket.actor, socket.state.withLock { $0.accepting })
             _ = consume socket
             if let series { await actor.abandon(series) }
         }
@@ -133,7 +142,7 @@
 
         // SOURCE: libuv, src/win/udp.c: a receive of no bytes ends when some have come and takes none; of a datagram it must peek, or it takes the whole.
         private func arrival() async throws(Socket.Failure) {
-            let room = Room(count: 1)
+            let room = Room()
             defer { withExtendedLifetime(room) {} }
             do throws(Socket.Failure) {
                 _ = try await submit(.receive(address: room.address, length: 0, flags: kind == .stream ? .none : .peek))
@@ -157,7 +166,7 @@
                     continue
                 }
                 guard let accepted = await actor.accepted(event.token) else {
-                    preconditionFailure("an accept that succeeded has its socket")
+                    throw .right(.invalidDescriptor)
                 }
                 do throws(Kernel.Socket.Error) {
                     let peer = try Kernel.Socket.Name.peer(accepted)

@@ -23,15 +23,13 @@
 
         func accept(on socket: Socket.Completion) async throws(Socket.Failure) -> ISO.`9945`.Kernel.Socket.Accept.Result {
             while true {
-                let series = try series(socket.accepting, .accept, on: socket.descriptor)
-                socket.accepting = series
+                let current = socket.state.withLock { $0.accepting }
+                let series = try series(current, .accept, on: socket.descriptor)
+                if series !== current { socket.state.withLock { $0.accepting = series } }
                 guard let event = try await event(of: series) else { continue }
-                if let error = event.result.failure {
-                    if error.code == .ECONNABORTED { continue }
-                    throw .right(.platform(error.code))
-                }
                 guard let value = event.result.value else {
-                    preconditionFailure("a completion without a failure carries a value")
+                    guard let error = event.result.failure, error.code != .ECONNABORTED else { continue }
+                    throw .right(.platform(error.code))
                 }
                 let descriptor = Kernel.Descriptor(_rawValue: value)
                 let peer: (address: Kernel.Socket.Address.Storage, length: Kernel.Socket.Address.Length)
@@ -46,48 +44,41 @@
         }
 
         func read(from socket: Socket.Completion, into output: inout OutputSpan<Byte>) async throws(Socket.Failure) -> Cardinal {
-            if socket.rest == nil {
-                let received: Kernel.Lease?
-                do throws(Socket.Failure) {
-                    guard group != .none else { throw .right(.platform(.ENOBUFS)) }
-                    received = try await lease(from: socket)
-                } catch .right(.platform(.ENOBUFS)) {
-                    return try await socket.perform(for: .read) { descriptor throws(Socket.Failure) in
-                        try Socket.Attempt.read(descriptor, into: &output)
-                    }
-                }
-                switch consume received {
-                case .none:
-                    return .zero
-
-                case .some(let lease):
-                    socket.rest = .some(lease)
-                    socket.offset = 0
+            if let count = Self.move(from: socket, into: &output) { return count }
+            let received: Kernel.Lease?
+            do throws(Socket.Failure) {
+                guard group != .none else { throw .right(.platform(.ENOBUFS)) }
+                received = try await lease(from: socket)
+            } catch .right(.platform(.ENOBUFS)) {
+                return try await socket.perform(for: .read) { descriptor throws(Socket.Failure) in
+                    try Socket.Attempt.read(descriptor, into: &output)
                 }
             }
-            guard let lease = socket.rest.take() else { return .zero }
-            let count = min(output.freeCapacity, lease.count - socket.offset)
-            Self.copy(socket.offset..<socket.offset + count, of: lease, into: &output)
-            socket.offset += count
-            if socket.offset < lease.count { socket.rest = .some(lease) }
-            return Cardinal(UInt(count))
+            guard let lease = consume received else { return .zero }
+            var rest = Socket.Completion.Rest(lease)
+            let count = rest.move(into: &output)
+            socket.keep(rest)
+            return count
         }
 
-        private static func copy(_ range: Range<Int>, of lease: borrowing Kernel.Lease, into output: inout OutputSpan<Byte>) {
-            let bytes = lease.span
-            for index in range { output.append(bytes[index]) }
+        private static func move(from socket: Socket.Completion, into output: inout OutputSpan<Byte>) -> Cardinal? {
+            guard var rest = socket.state.withLock({ $0.rest.take() }) else { return nil }
+            let count = rest.move(into: &output)
+            socket.keep(rest)
+            return count
         }
 
         func lease(from socket: Socket.Completion) async throws(Socket.Failure) -> sending Kernel.Lease? {
             while true {
+                let current = socket.state.withLock { $0.receiving }
                 let series = try series(
-                    socket.receiving,
+                    current,
                     .receive(address: 0, length: 0),
                     on: socket.descriptor,
                     group: group,
                     flags: .bufferSelect
                 )
-                socket.receiving = series
+                if series !== current { socket.state.withLock { $0.receiving = series } }
                 guard let event = try await event(of: series) else { continue }
                 if let error = event.result.failure { throw .right(.platform(error.code)) }
                 guard event.result.value != 0 else { return nil }
@@ -107,9 +98,15 @@
                 } catch {
                     throw Socket.Failure(error)
                 }
-                guard let error = event.result.failure else { return Cardinal(UInt(event.result.value ?? 0)) }
+                guard let error = event.result.failure else { return Cardinal(UInt(event.result.value?.magnitude ?? 0)) }
                 switch error.code {
-                case .EAGAIN, .EWOULDBLOCK: try await wait(for: .write, on: socket)
+                case .EAGAIN: try await wait(for: .write, on: socket)
+
+                case .EOPNOTSUPP:
+                    return try await socket.perform(for: .write) { descriptor throws(Socket.Failure) in
+                        try Socket.Attempt.write(descriptor, lease.span)
+                    }
+
                 case .EPIPE: throw .right(.writeClosed)
                 default: throw .right(.platform(error.code))
                 }

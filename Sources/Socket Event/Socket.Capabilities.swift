@@ -13,9 +13,11 @@
                     Socket.Handle(try await actor.register(descriptor, for: interest))
                 },
                 close: { handle in
-                    let registration = handle.resource(as: Kernel.Event.Registration.self)
-                    _ = consume handle
-                    await Kernel.Event.Registration.close(registration)
+                    do throws(Socket.Failure) {
+                        let registration = try handle.resource(as: Kernel.Event.Registration.self)
+                        _ = consume handle
+                        await Kernel.Event.Registration.close(registration)
+                    } catch {}
                 }
             )
         }

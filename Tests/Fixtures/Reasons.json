@@ -1,0 +1,58 @@
+[
+  {
+    "place": "Sources/Socket Completion/Socket.Completion.Rest.swift move index",
+    "digest": "657b2fd44db93433-9008aff7960c2c68",
+    "claim": "safe",
+    "reason": "extracting(droppingFirst:) needs a count that is not negative and stops at the length itself. `taken` is a UInt, and Int(clamping:) of a UInt gives 0 to Int.max.",
+    "writer": 9609
+  },
+  {
+    "place": "Sources/Socket Completion/Socket.Completion.Rest.swift move unseen",
+    "digest": "64f4f84364f60557-9008aff7960c2c68",
+    "claim": "safe",
+    "reason": "extracting(first:) needs a count that is not negative and stops at the length itself. output.freeCapacity is the capacity less the count, and an OutputSpan never holds more than its capacity.",
+    "writer": 9609
+  },
+  {
+    "place": "Sources/Socket Completion/Socket.Completion.Rest.swift move precondition",
+    "digest": "b990a10cb525b847-9008aff7960c2c68",
+    "claim": "safe",
+    "reason": "`bytes` was cut to output.freeCapacity on the line above, and the loop appends each of its indices once, so there is room for every one.",
+    "writer": 9609
+  },
+  {
+    "place": "Sources/Socket Completion/Socket.Completion.Rest.swift move arithmetic",
+    "digest": "f925d407efcf278f-9008aff7960c2c68",
+    "claim": "safe",
+    "reason": "`bytes` is what is left of the lease after its first `taken` bytes, so the sum is at most lease.count, which is an Int and fits a UInt.",
+    "writer": 9609
+  },
+  {
+    "place": "Sources/Socket/Socket.Step.swift wait unseen",
+    "digest": "4fc441b76585950f-5fb3de5e58fbe475",
+    "claim": "safe",
+    "reason": "`part` is min(rest, .seconds(86_400)) on the line above and `rest` is above zero, so the clock is asked for a day at most, however long the caller's delay is.",
+    "writer": 9609
+  },
+  {
+    "place": "Sources/Socket/Socket.Writer.swift write index",
+    "digest": "affb2b64f1746b70-939ec007a73fceca",
+    "claim": "safe",
+    "reason": "extracting(droppingFirst:) needs a count that is not negative and stops at the length itself. `count` is a Cardinal, and Int(clamping:) of it gives 0 to Int.max.",
+    "writer": 9609
+  },
+  {
+    "place": "Sources/Socket/Socket.Writer.swift write index",
+    "digest": "0c623db38676d57c-bdcdaa71e588fd8a",
+    "claim": "safe",
+    "reason": "extracting(droppingFirst:) needs a count that is not negative and stops at the length itself. `count` is a Cardinal, and Int(clamping:) of it gives 0 to Int.max.",
+    "writer": 9609
+  },
+  {
+    "place": "Sources/Socket Completion/Socket.Completion.Room.swift Socket.Completion.Room unchecked Sendable",
+    "digest": "90a16a926f1fd9b5",
+    "claim": "immutable",
+    "reason": "Both initializers write the bytes, and nothing in the class writes them after: `bytes` is private, and only `address`, which reads the pointer, and deinit, which frees it, use it.",
+    "writer": 9609
+  }
+]

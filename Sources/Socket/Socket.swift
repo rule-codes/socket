@@ -15,12 +15,14 @@ public enum Socket {}
             } catch {
                 throw .right(Kernel.Event.Error(error))
             }
-            do throws(Kernel.Socket.Error) {
-                try prepare(ends.first, nil)
-                try prepare(ends.second, nil)
-            } catch {
-                throw .right(Kernel.Event.Error(error))
-            }
+            #if canImport(Darwin)
+                do throws(Kernel.Socket.Error) {
+                    try prepare(ends.first, nil)
+                    try prepare(ends.second, nil)
+                } catch {
+                    throw .right(Kernel.Event.Error(error))
+                }
+            #endif
             let first = try await io.capabilities.open(ends.first, [.read, .write])
             let second = try await io.capabilities.open(ends.second, [.read, .write])
             return Pair(Connection(first, io: io), Connection(second, io: io))

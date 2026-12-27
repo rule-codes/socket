@@ -15,20 +15,22 @@
                     Socket.Handle(try Socket.Completion(descriptor, actor: actor))
                 },
                 close: { handle in
-                    let socket = handle.resource(as: Socket.Completion.self)
-                    _ = consume handle
-                    await Socket.Completion.close(socket)
+                    do throws(Socket.Failure) {
+                        let socket = try handle.resource(as: Socket.Completion.self)
+                        _ = consume handle
+                        await Socket.Completion.close(socket)
+                    } catch {}
                 }
             )
             return Socket.Capabilities(
                 open: waiting.open,
                 connect: waiting.connect,
                 accept: { handle throws(Socket.Failure) in
-                    let socket = handle.resource(as: Socket.Completion.self)
+                    let socket = try handle.resource(as: Socket.Completion.self)
                     return try await socket.actor.accept(on: socket)
                 },
                 read: { handle, output throws(Socket.Failure) in
-                    let socket = handle.resource(as: Socket.Completion.self)
+                    let socket = try handle.resource(as: Socket.Completion.self)
                     return try await socket.actor.read(from: socket, into: &output)
                 },
                 write: waiting.write,
@@ -36,17 +38,19 @@
                 send: waiting.send,
                 address: waiting.address,
                 peer: waiting.peer,
-                end: { handle, how in handle.resource(as: Socket.Completion.self).end(how) },
+                end: { handle, how in
+                    do throws(Socket.Failure) { try handle.resource(as: Socket.Completion.self).end(how) } catch {}
+                },
                 close: waiting.close,
                 lease: { handle throws(Socket.Failure) in
-                    let socket = handle.resource(as: Socket.Completion.self)
+                    let socket = try handle.resource(as: Socket.Completion.self)
                     return try await socket.actor.lease(from: socket)
                 },
                 lend: { handle, lease throws(Socket.Failure) in
                     guard Memory.Address.Count(UInt(lease.count)) >= threshold else {
                         return try await waiting.write(handle, lease.span)
                     }
-                    let socket = handle.resource(as: Socket.Completion.self)
+                    let socket = try handle.resource(as: Socket.Completion.self)
                     return try await socket.actor.lend(&lease, to: socket)
                 }
             )
