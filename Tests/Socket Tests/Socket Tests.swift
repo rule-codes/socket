@@ -248,6 +248,23 @@
         }
 
         @Test(arguments: Backend.allCases)
+        func `a connection reset with nothing unread fails its peer's read`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            var client = try await Socket.connect(to: #require(try listener.address), io: io)
+            let accepted = try await listener.accept()
+            await accepted.connection.reset()
+            await listener.close()
+            var failure: Socket.Failure?
+            do throws(Socket.Failure) {
+                _ = try await Stream.Laws.read(once: &client.reader, maximum: 8)
+            } catch {
+                failure = error
+            }
+            #expect(failure == .right(.platform(Self.reset)))
+        }
+
+        @Test(arguments: Backend.allCases)
         func `a port where nobody listens refuses`(on backend: Backend) async throws {
             let io = try await backend.io
             await #expect(throws: Socket.Failure.right(.platform(Self.refused))) {
@@ -812,6 +829,7 @@
                         address: { _ in address },
                         peer: { _ in peer },
                         end: live.end,
+                        reset: live.reset,
                         close: live.close
                     ),
                     runner: IO<Socket.Capabilities>.events(on: actor).runner
@@ -841,6 +859,7 @@
                         address: live.address,
                         peer: live.peer,
                         end: live.end,
+                        reset: live.reset,
                         close: live.close
                     ),
                     runner: IO<Socket.Capabilities>.events(on: try .shared()).runner

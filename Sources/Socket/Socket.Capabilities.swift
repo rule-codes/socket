@@ -30,6 +30,8 @@ extension Socket {
 
         public let end: @Sendable (Handle, Kernel.Socket.Shutdown.How) -> Void
 
+        public let reset: @Sendable (Handle) -> Void
+
         public let close: @Sendable (consuming Handle) async -> Void
 
         @Default(nil) public let lease: (@Sendable (Handle) async throws(Failure) -> sending Kernel.Lease?)?

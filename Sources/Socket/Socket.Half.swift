@@ -11,6 +11,10 @@ extension Socket {
 
         @usableFromInline
         deinit {
+            if handle.writing.isReset {
+                if how == .read { io.capabilities.end(handle, .read) }
+                return
+            }
             if how == .write { handle.writing.end() }
             io.capabilities.end(handle, how == .read && handle.writing.hasEnded ? .both : how)
         }
@@ -25,6 +29,11 @@ extension Socket.Half {
 
     var peer: Socket.Address? {
         get throws(Socket.Failure) { try io.capabilities.peer(handle) }
+    }
+
+    func reset() {
+        handle.writing.abort()
+        io.capabilities.reset(handle)
     }
 
     consuming func close() async {

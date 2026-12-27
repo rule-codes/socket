@@ -33,6 +33,7 @@
                 address: waiting.address,
                 peer: waiting.peer,
                 end: waiting.end,
+                reset: waiting.reset,
                 close: waiting.close
             )
         }

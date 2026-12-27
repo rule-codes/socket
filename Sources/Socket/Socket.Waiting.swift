@@ -63,6 +63,11 @@ extension Socket.Capabilities {
                     Socket.Attempt.end(try handle.resource(as: type).descriptor, how)
                 } catch {}
             },
+            reset: { handle in
+                do throws(Socket.Failure) {
+                    Socket.Attempt.reset(try handle.resource(as: type).descriptor)
+                } catch {}
+            },
             close: close
         )
     }

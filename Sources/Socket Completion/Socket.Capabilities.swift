@@ -41,6 +41,7 @@
                 end: { handle, how in
                     do throws(Socket.Failure) { try handle.resource(as: Socket.Completion.self).end(how) } catch {}
                 },
+                reset: waiting.reset,
                 close: waiting.close,
                 lease: { handle throws(Socket.Failure) in
                     let socket = try handle.resource(as: Socket.Completion.self)

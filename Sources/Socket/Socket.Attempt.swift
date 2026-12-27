@@ -128,6 +128,13 @@ extension Socket {
             }
         }
 
+        package static func reset(_ descriptor: borrowing Kernel.Descriptor) {
+            do throws(Kernel.Socket.Error) {
+                try ISO.`9945`.Kernel.Socket.Option.set(descriptor, level: .socket, name: .linger, value: .enabled(.zero))
+            } catch {
+            }
+        }
+
         package static func end(_ descriptor: borrowing Kernel.Descriptor, _ how: Kernel.Socket.Shutdown.How) {
             if how == .read { drain(descriptor) }
             do throws(Kernel.Socket.Shutdown.Error) {
@@ -307,6 +314,13 @@ extension Socket {
             } catch {
                 guard error.code == .WSAENOTCONN || error.code == .WSAEINVAL else { throw .right(Socket.Error(error)) }
                 return nil
+            }
+        }
+
+        package static func reset(_ descriptor: borrowing Kernel.Socket.Descriptor) {
+            do throws(Kernel.Socket.Error) {
+                try Winsock.setLinger(descriptor, seconds: 0)
+            } catch {
             }
         }
 

@@ -32,6 +32,7 @@
                     address: live.address,
                     peer: live.peer,
                     end: live.end,
+                    reset: live.reset,
                     close: close ?? live.close,
                     lease: lease,
                     lend: lend
