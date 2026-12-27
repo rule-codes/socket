@@ -8,7 +8,9 @@
     import Pair
     import Socket
     import Socket_Completion
-    import Socket_Event
+    #if Event
+        import Socket_Event
+    #endif
     import Stream
     import Stream_Test_Support
     import Testing
@@ -42,28 +44,30 @@
             }
         }
 
-        @Test
-        func `many accepts, and many receives, cost one submission each`() async throws {
-            let (io, actor) = try await Self.io(buffers: 8)
-            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
-            let address = try #require(try listener.address)
-            var client = try await Socket.connect(to: address, io: io)
-            var accepted = try await listener.accept()
-            let first = await actor.submissions
-            for _ in 0..<5 {
-                let other = try await Socket.connect(to: address, io: .events(on: .shared()))
-                _ = try await listener.accept()
-                await other.close()
+        #if Event
+            @Test
+            func `many accepts, and many receives, cost one submission each`() async throws {
+                let (io, actor) = try await Self.io(buffers: 8)
+                let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+                let address = try #require(try listener.address)
+                var client = try await Socket.connect(to: address, io: io)
+                var accepted = try await listener.accept()
+                let first = await actor.submissions
+                for _ in 0..<5 {
+                    let other = try await Socket.connect(to: address, io: .events(on: .shared()))
+                    _ = try await listener.accept()
+                    await other.close()
+                }
+                #expect(await actor.submissions == first)
+                for round in 1...5 as ClosedRange<UInt8> {
+                    try await client.writer.write(Self.bytes(1...round).span)
+                    #expect(try await Self.lease(&accepted.connection.reader) == Self.bytes(1...round))
+                }
+                #expect(await actor.submissions.subtract.saturating(first) == .one)
+                await client.writer.close()
+                #expect(try await Self.lease(&accepted.connection.reader) == nil)
             }
-            #expect(await actor.submissions == first)
-            for round in 1...5 as ClosedRange<UInt8> {
-                try await client.writer.write(Self.bytes(1...round).span)
-                #expect(try await Self.lease(&accepted.connection.reader) == Self.bytes(1...round))
-            }
-            #expect(await actor.submissions.subtract.saturating(first) == .one)
-            await client.writer.close()
-            #expect(try await Self.lease(&accepted.connection.reader) == nil)
-        }
+        #endif
 
         @Test
         func `a read into little room keeps the rest of the buffer for the next read`() async throws {

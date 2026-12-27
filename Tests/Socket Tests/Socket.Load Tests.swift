@@ -1,4 +1,4 @@
-#if Completion && os(Linux)
+#if Completion && Event && Blocking && os(Linux)
     import Benchmark
     import Benchmark_Clock
     import Byte
