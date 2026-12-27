@@ -230,6 +230,24 @@
         }
 
         @Test(arguments: Backend.allCases)
+        func `a connection closed over bytes nobody read resets its peer`(on backend: Backend) async throws {
+            let io = try await backend.io
+            let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
+            var client = try await Socket.connect(to: #require(try listener.address), io: io)
+            let accepted = try await listener.accept()
+            try await client.writer.write([Byte](repeating: Byte(bitPattern: 1), count: 1).span)
+            await accepted.connection.close()
+            await listener.close()
+            var failure: Socket.Failure?
+            do throws(Socket.Failure) {
+                try await client.writer.write([Byte(bitPattern: 1)].span)
+            } catch {
+                failure = error
+            }
+            #expect(failure == .right(.writeClosed) || failure == .right(.platform(Self.reset)))
+        }
+
+        @Test(arguments: Backend.allCases)
         func `a port where nobody listens refuses`(on backend: Backend) async throws {
             let io = try await backend.io
             await #expect(throws: Socket.Failure.right(.platform(Self.refused))) {

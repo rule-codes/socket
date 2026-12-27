@@ -11,7 +11,8 @@ extension Socket {
 
         @usableFromInline
         deinit {
-            io.capabilities.end(handle, how)
+            if how == .write { handle.writing.end() }
+            io.capabilities.end(handle, how == .read && handle.writing.hasEnded ? .both : how)
         }
     }
 }

@@ -63,7 +63,7 @@
         }
 
         func end(_ how: Kernel.Socket.Shutdown.How) {
-            if how == .read {
+            if how != .write {
                 let series = state.withLock { state in
                     state.isEnded = true
                     state.rest = nil

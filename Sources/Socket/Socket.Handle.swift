@@ -2,6 +2,7 @@ extension Socket {
 
     public struct Handle: Sendable {
         private let resource: any AnyObject & Sendable
+        let writing = Writing()
 
         public init(_ resource: some AnyObject & Sendable) {
             self.resource = resource
