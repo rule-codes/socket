@@ -176,7 +176,7 @@
             }
         #endif
 
-        @Test(arguments: Backend.allCases)
+        @Test(.enabled(if: `Socket Tests`.hasIPv6), arguments: Backend.allCases)
         func `IPv6 connects and gives the peer's address`(on backend: Backend) async throws {
             let io = try await backend.io
             let listener = try await Socket.Listener(on: .ipv6(.loopback(port: 0)), io: io)
@@ -390,7 +390,7 @@
             }
         #endif
 
-        @Test(arguments: Backend.allCases)
+        @Test(.enabled(if: `Socket Tests`.hasIPv6), arguments: Backend.allCases)
         func `a connected endpoint sends without an address and hears only its peer`(on backend: Backend) async throws {
             let io = try await backend.io
             let server = try await Socket.Endpoint(on: .ipv6(.loopback(port: 0)), io: io)
