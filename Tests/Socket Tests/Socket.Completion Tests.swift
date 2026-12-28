@@ -149,7 +149,7 @@
             let (peer, handle) = (try await own.open(ends.first, .write), try await own.open(ends.second, .read))
             let first = await actor.submissions
             async let bytes = Self.read(handle, room: 8, by: own)
-            while await actor.submissions == first { await Task.yield() }
+            while await actor.submissions == first {}
             own.end(handle, .read)
             #expect(try await bytes.isEmpty)
             await own.close(handle)
@@ -173,7 +173,7 @@
                         #expect(lease.count == 3)
                         break
                     } catch .right(.platform(.ENOBUFS)) {
-                        await Task.yield()
+                        continue
                     }
                 }
                 await pair.second.writer.close()
@@ -194,7 +194,7 @@
                         #expect(lease.count == 3)
                         break
                     } catch .right(.platform(.ENOBUFS)) {
-                        await Task.yield()
+                        continue
                     }
                 }
                 #expect(try await own.write(peer, Self.bytes(4...6).span) == 3)

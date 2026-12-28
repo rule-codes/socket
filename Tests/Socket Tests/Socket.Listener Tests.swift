@@ -96,7 +96,7 @@
                     await next.close()
                     break
                 } catch .right(.platform(.EADDRINUSE)) {
-                    await Task.yield()
+                    await Task {}.value
                 }
             }
         }
