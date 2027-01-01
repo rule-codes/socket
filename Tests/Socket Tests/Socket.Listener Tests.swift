@@ -65,8 +65,17 @@
             on backend: `Socket Tests`.Backend
         ) async throws {
             let io = try await backend.io
+            for attempt in 1...5 {
+                do {
+                    try await `Socket.Listener Tests`.reopen(times: 20, io: io)
+                    return
+                } catch Socket.Failure.right(.platform(.EADDRINUSE)) where attempt < 5 {}
+            }
+        }
+
+        static func reopen(times: Int, io: IO<Socket.Capabilities>) async throws {
             var address = Socket.Address.ipv4(.loopback(port: 0))
-            for _ in 0..<20 {
+            for _ in 0..<times {
                 let listener = try await Socket.Listener(on: address, io: io)
                 address = try #require(try listener.address)
                 var client = try await Socket.connect(to: address, io: io)
