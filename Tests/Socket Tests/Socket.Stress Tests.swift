@@ -17,7 +17,7 @@
     import Testing
 
     extension Socket {
-        @Suite(.serialized, .hang, .bug("https://github.com/rule-codes/Issues/issues/427"))
+        @Suite(.hang, .bug("https://github.com/rule-codes/Issues/issues/427"))
         struct Stress {
             static let connections = 200
             static let width = 32

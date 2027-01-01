@@ -19,7 +19,7 @@
     import Thread_Event
 
     extension Socket {
-        @Suite(.serialized, .hang)
+        @Suite(.hang)
         struct Latency {
 
             actor Echo {

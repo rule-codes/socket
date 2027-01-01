@@ -14,7 +14,7 @@
     import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.serialized, .hang)
+    @Suite(.hang)
     struct `Socket.Listener Tests` {
         typealias Option = ISO.`9945`.Kernel.Socket.Option
 

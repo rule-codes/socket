@@ -21,7 +21,7 @@
     import Thread_Event
 
     extension Socket {
-        @Suite(.serialized, .hang, .enabled(if: Kernel.IO.Uring.isSupported, "the kernel refuses io_uring"), .bug("https://github.com/rule-codes/Issues/issues/427"))
+        @Suite(.hang, .enabled(if: Kernel.IO.Uring.isSupported, "the kernel refuses io_uring"), .bug("https://github.com/rule-codes/Issues/issues/427"))
         struct Load {
             static let rounds = 20_000
             static let repetitions = 5
@@ -254,8 +254,14 @@
                 return "\(rounded(sorted[sorted.count / 2])) (\(rounded(sorted.first ?? 0)) to \(rounded(sorted.last ?? 0)))"
             }
 
-            @Test(arguments: Level.all, Choice.all)
-            func `echo under load`(at level: Level, on choice: Choice) async throws {
+            @Test
+            func `echo under load`() async throws {
+                for level in Level.all {
+                    for choice in Choice.all { try await Self.load(at: level, on: choice) }
+                }
+            }
+
+            static func load(at level: Level, on choice: Choice) async throws {
                 let io = try await choice.make()
                 let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
                 let address = try #require(try listener.address)
