@@ -15,12 +15,13 @@
     import Stream
     import Stream_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Thread_Completion
     import Thread_Event
 
     extension Socket {
-        @Suite(.serialized, .timeLimit(.minutes(10)), .enabled(if: Kernel.IO.Uring.isSupported, "the kernel refuses io_uring"))
+        @Suite(.serialized, .hang, .enabled(if: Kernel.IO.Uring.isSupported, "the kernel refuses io_uring"), .bug("https://github.com/rule-codes/Issues/issues/427"))
         struct Load {
             static let rounds = 20_000
             static let repetitions = 5

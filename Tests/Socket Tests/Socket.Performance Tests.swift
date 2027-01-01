@@ -13,12 +13,13 @@
     import Socket_Event
     import Stream
     import Stream_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Thread
     import Thread_Event
 
     extension Socket {
-        @Suite(.serialized, .timeLimit(.minutes(5)))
+        @Suite(.serialized, .hang)
         struct Latency {
 
             actor Echo {

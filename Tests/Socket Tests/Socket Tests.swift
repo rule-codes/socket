@@ -16,11 +16,12 @@
     import Socket_Event
     import Stream
     import Stream_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Thread
     import Thread_Event
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Socket Tests` {
         static let blocking = IO<Socket.Capabilities>.blocking()
 
@@ -208,7 +209,7 @@
             }
         #endif
 
-        @Test(arguments: Backend.allCases)
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/427"), arguments: Backend.allCases)
         func `a write to a closed connection fails, and the process lives on`(on backend: Backend) async throws {
             let io = try await backend.io
             let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
@@ -272,7 +273,7 @@
             }
         }
 
-        @Test(arguments: Backend.allCases)
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/427"), arguments: Backend.allCases)
         func `a cancelled accept throws, and the next accept gets the connection`(on backend: Backend) async throws {
             let io = try await backend.io
             let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
@@ -291,7 +292,7 @@
 
         static let refusing = Socket.Address.ipv4(.loopback(port: 1))
 
-        @Test(arguments: Backend.allCases)
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/427"), arguments: Backend.allCases)
         func `the first address that answers wins, also when one refuses and one is silent`(on backend: Backend) async throws {
             let io = try await backend.io
             let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
@@ -606,7 +607,7 @@
             #expect(try await Stream.Laws.read(once: &accepted.connection.reader, maximum: 8).bytes == [Byte(bitPattern: 3)])
         }
 
-        @Test(arguments: Backend.allCases)
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/427"), arguments: Backend.allCases)
         func `an IO that shut down ends its waits and opens nothing, and its sockets still close`(on backend: Backend) async throws {
             let io = try await backend.own
             var pair = try await Socket.pair(io: io)

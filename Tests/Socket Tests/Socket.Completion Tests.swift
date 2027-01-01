@@ -15,11 +15,12 @@
     #endif
     import Stream
     import Stream_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Thread_Completion
     import Thread_Lease
 
-    @Suite(.timeLimit(.minutes(1)), .enabled(if: Kernel.IO.Uring.isSupported, "the kernel refuses io_uring"))
+    @Suite(.hang, .enabled(if: Kernel.IO.Uring.isSupported, "the kernel refuses io_uring"))
     struct `Socket.Completion Tests` {
 
         static func io(
@@ -278,7 +279,7 @@
             }
         #endif
 
-        @Test
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/427"))
         func `connections dropped with unread bytes give every buffer back`() async throws {
             let (io, _) = try await Self.io(buffers: 2)
             for _ in 0..<20 {
@@ -389,7 +390,7 @@
             for (failure, expected) in failures { #expect(Socket.Failure(failure) == expected) }
         }
 
-        @Test
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/427"))
         func `a lease sent to a closed connection fails, and the process lives on`() async throws {
             let (io, actor) = try await Self.io(buffers: 16, size: 16_384)
             await actor.pool(count: 1, size: 16_384)

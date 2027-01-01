@@ -45,6 +45,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/stream", branch: "main"),
         .package(url: "https://github.com/rule-codes/thread", branch: "main", traits: ["Event", "Lease", .trait(name: "Completion", condition: .when(traits: ["Completion"]))]),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -142,6 +143,7 @@ let package = Package(
                 .product(name: "Thread Completion", package: "thread"),
                 .product(name: "Thread Event", package: "thread"),
                 .product(name: "Thread Lease", package: "thread"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(

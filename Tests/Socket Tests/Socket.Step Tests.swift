@@ -1,17 +1,19 @@
 #if Event && Blocking && !os(Windows)
+    import Clock_Concurrency
     import IO
     import Kernel
     import Socket
     import Socket_Event
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Socket.Step Tests` {
 
         struct Scripted: _Concurrency.Clock {
-            typealias Instant = ContinuousClock.Instant
+            typealias Instant = Clock.Test.Instant
 
-            let now = ContinuousClock().now
+            let now = Clock.Test().now
             let minimumResolution = Duration.zero
             let wait: @Sendable (Duration) async throws -> Void
 

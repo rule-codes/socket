@@ -7,10 +7,11 @@
     import Socket_Event
     import Stream
     import Stream_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Thread_Lease
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Socket.Half Tests` {
 
         @Test

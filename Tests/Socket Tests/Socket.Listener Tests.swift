@@ -11,9 +11,10 @@
     import Stream
     import Stream_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.serialized, .timeLimit(.minutes(1)))
+    @Suite(.serialized, .hang)
     struct `Socket.Listener Tests` {
         typealias Option = ISO.`9945`.Kernel.Socket.Option
 

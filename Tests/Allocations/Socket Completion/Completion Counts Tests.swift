@@ -8,14 +8,14 @@
 
     extension Allocations {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a completion backend allocates its actor, its ring's buffers, its operations and its runner`() async {
             await Self.record("IO.completion(buffers:size:threshold:)", expected: 38) {
                 do throws(Socket.Failure) { Benchmark.consume(try await IO<Socket.Capabilities>.completion()) } catch {}
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a hundred receives into leases of the kernel's buffers allocate once in all, not once each`() async throws {
             let io = try await IO<Socket.Capabilities>.completion()
             var pair = try await Socket.pair(io: io)

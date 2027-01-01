@@ -13,10 +13,11 @@
     import Socket_Event
     import Stream
     import Stream_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension Socket {
-        @Suite(.serialized, .timeLimit(.minutes(5)))
+        @Suite(.serialized, .hang, .bug("https://github.com/rule-codes/Issues/issues/427"))
         struct Stress {
             static let connections = 200
             static let width = 32

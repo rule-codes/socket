@@ -8,7 +8,7 @@
 
     extension Allocations {
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a read of bytes that are there, and a write into free buffer space, allocate nothing`() async throws {
             let io = try IO<Socket.Capabilities>.platform()
             let listener = try await Socket.Listener(on: .ipv4(.loopback(port: 0)), io: io)
