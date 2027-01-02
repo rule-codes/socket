@@ -1,7 +1,7 @@
 extension Socket {
 
     @frozen
-    public struct Accepted: ~Copyable, Sendable {
+    public struct Accepted: ~Copyable {
 
         public var connection: Connection
 
